@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arab-kitchen-v11';
+const CACHE_NAME = 'arab-kitchen-v12';
 const ASSETS = ['./', './index.html', './manifest.json', './pwa-bridge.js'];
 
 self.addEventListener('install', event => {
@@ -21,7 +21,7 @@ self.addEventListener('fetch', event => {
 
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js')) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-store' })
         .then(res => {
           if (res && res.status === 200 && url.origin === self.location.origin) {
             const copy = res.clone();
