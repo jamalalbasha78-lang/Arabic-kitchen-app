@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCxIL1u3jHDJE5nKTRzD3uRQDWbt3kreEGynWs_-stMywIIVJjYouhztx9cADfX7Iz8A/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxIovyGdjKa7DdahGDVt6y4jD3jqlWI3vb3zxGGPB5kgiwnbHLsqZsS7-2iYCR5ayOVIg/exec';
 
 function jsonpRequest(params) {
   return new Promise((resolve, reject) => {
@@ -17,7 +17,7 @@ function jsonpRequest(params) {
 
     function cleanup() {
       clearTimeout(timer);
-      delete window[cbName];
+      try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
       if (script.parentNode) script.parentNode.removeChild(script);
     }
 
@@ -59,9 +59,13 @@ async function apiGet(action, extraParams = {}) {
 }
 
 async function apiPost(action, payload) {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.includes('REPLACE_WITH_DEPLOYMENT_ID')) {
+    throw new Error('لم يتم ضبط APPS_SCRIPT_URL في pwa-bridge.js');
+  }
   const res = await fetch(APPS_SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    redirect: 'follow',
     body: JSON.stringify({ action, ...payload })
   });
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -80,6 +84,7 @@ export const ArabKitchenAPI = {
   setWhatsappNumber: (pass, whatsappNumber) => apiPost('setWhatsappNumber', { pass, whatsappNumber }),
   addOrUpdateItem: (pass, item) => apiPost('addOrUpdateItem', { pass, item }),
   seedMenu: pass => apiPost('seedMenu', { pass }),
+  seedMega: pass => apiPost('seedMega', { pass }),
   getOrders: pass => apiGet('getOrders', { pass }),
   updateOrderStatus: (pass, orderId, status) => apiPost('updateOrderStatus', { pass, orderId, status }),
   getLicenses: pass => apiGet('getLicenses', { pass }),
