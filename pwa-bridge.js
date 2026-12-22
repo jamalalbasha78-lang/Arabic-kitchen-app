@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/REPLACE_WITH_DEPLOYMENT_ID/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzCxIL1u3jHDJE5nKTRzD3uRQDWbt3kreEGynWs_-stMywIIVJjYouhztx9cADfX7Iz8A/exec';
 
 function jsonpRequest(params) {
   return new Promise((resolve, reject) => {
