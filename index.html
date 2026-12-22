@@ -75,7 +75,7 @@
     <button class="btn-light" id="ordersBtn" style="display:none">📦 الطلبات</button>
     <button class="btn-light" id="changeReqBadgeBtn" style="display:none">⚖️ تعديلات: <span id="pendingChangeCount">0</span></button>
     <a class="btn-wa" id="ownerWaLinkBtn" href="#" target="_blank" rel="noopener" style="display:none;padding:8px 11px;border-radius:8px;text-decoration:none;font-weight:600;font-size:0.84rem;">📲 واتساب المالك</a>
-    <button class="btn-light" id="seedMegaBtn" style="display:none">➕ إلحاق v16</button>
+    <button class="btn-light" id="seedMegaBtn" style="display:none">➕ إلحاق v15</button>
     <button class="btn-light" id="addItemBtn" style="display:none">+ صنف</button>
     <button class="btn-light" id="adminBtn" style="display:none">🔒 إدارة</button>
   </div>
@@ -114,7 +114,7 @@
 <div class="cart-bar">
   <div>
     <strong>السلة:</strong> <span id="cartCount">0</span>
-    <span id="cartTotalWrap" style="display:none"> | <strong>الإجمالي:</strong> <span id="cartTotal">0</span> <span class="cur">ر.س</span></span>
+    <span id="cartTotalWrap"> | <strong>الإجمالي:</strong> <span id="cartTotal">0</span> <span class="cur">ر.س</span></span>
   </div>
   <div style="display:flex;gap:6px;">
     <button class="btn-outline" id="openTrackBtn">🔎 تتبع طلبي</button>
@@ -157,7 +157,7 @@
         <div class="field" style="margin:0"><label>عدد الأشخاص</label><input type="number" id="calcPeople" min="1"></div>
         <div class="field" style="margin:0"><label>المعامل (حجم الدفعة)</label><input type="number" id="calcFactor" min="0.1" step="0.25" value="1"></div>
       </div>
-      <div class="meta" id="recPriceRow" style="margin:6px 0 0;display:none;">السعر التقديري للكمية: <strong id="calcPrice">0</strong> <span class="cur">ر.س</span></div>
+      <div class="meta" id="recPriceRow" style="margin:6px 0 0;">السعر التقديري للكمية: <strong id="calcPrice">0</strong> <span class="cur">ر.س</span></div>
     </div>
     <div class="field"><label>المقادير / المكونات</label><div id="recIngredients" class="box"></div></div>
     <div class="field"><label>طريقة التحضير التفصيلية</label><div id="recSteps" class="box"></div></div>
@@ -176,7 +176,7 @@
   <div class="modal">
     <h2>🛒 سلة الطلبات (<span id="cartCountryLabel"></span>)</h2>
     <div id="cartList"></div>
-    <p id="modalTotalWrap" style="font-weight:700;display:none;">الإجمالي: <span id="modalTotal">0</span> <span class="cur">ر.س</span></p>
+    <p id="modalTotalWrap" style="font-weight:700;">الإجمالي: <span id="modalTotal">0</span> <span class="cur">ر.س</span></p>
     <div class="field"><label>اسم العميل *</label><input id="custName"></div>
     <div class="field"><label>رقم الجوال *</label><input id="custPhone"></div>
     <div class="field"><label>العنوان</label><input id="custAddr"></div>
@@ -271,7 +271,7 @@
 
   let licenseKey = (localStorage.getItem('arab_kitchen_license') || '').trim();
   let whatsappNumber = localStorage.getItem('arab_kitchen_wa') || DEFAULT_WA;
-  let appConfig = { showPrices: false, defaultCountry: 'السعودية', whatsappNumber: DEFAULT_WA, countries: { 'السعودية': { currency: 'ر.س', rate: 1 } } };
+  let appConfig = { showPrices: true, defaultCountry: 'السعودية', whatsappNumber: DEFAULT_WA, countries: { 'السعودية': { currency: 'ر.س', rate: 1 } } };
   let selectedCountry = 'السعودية', treeDimension = 'CAT', treePath = { mode: 'ALL', root: '', sub: '' };
   let allItems = [], allLicenses = [], cart = [], favs = new Set(JSON.parse(localStorage.getItem('arab_favs') || '[]'));
   let isAdmin = false, adminPass = '', ordersTab = 'ACTIVE', pollTimer = null, trackPoll = null, activeRecipeItem = null;
@@ -280,6 +280,14 @@
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const closeModal = id => document.getElementById(id).classList.remove('open');
   const buildOwnerWaUrl_ = text => `https://wa.me/${String(whatsappNumber || appConfig.whatsappNumber || DEFAULT_WA).replace(/\D/g, '') || DEFAULT_WA}?text=${encodeURIComponent(text)}`;
+
+  function applyAdminUi_() {
+    ADMIN_ONLY.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = isAdmin ? (el.tagName === 'A' ? 'inline-flex' : 'inline-block') : 'none';
+    });
+    document.getElementById('adminBtn').textContent = isAdmin ? '🔓 خروج' : '🔒 إدارة';
+  }
 
   function syncOwnerWaLink_(summaryText = 'مرحباً، متابعة طلبات المطبخ العربي.') {
     const el = document.getElementById('ownerWaLinkBtn');
@@ -308,9 +316,6 @@
   }
   function applyPriceVisibility() {
     const show = !!appConfig.showPrices;
-    document.getElementById('cartTotalWrap').style.display = show ? 'inline' : 'none';
-    document.getElementById('modalTotalWrap').style.display = show ? 'block' : 'none';
-    document.getElementById('recPriceRow').style.display = show ? 'block' : 'none';
     document.getElementById('togglePriceBtn').textContent = show ? '👁️ الأسعار: ظاهرة' : '👁️ الأسعار: مخفية';
     const cur = ((appConfig.countries && appConfig.countries[selectedCountry]) || { currency: 'ر.س' }).currency;
     document.querySelectorAll('.cur').forEach(el => { el.textContent = cur; });
@@ -367,7 +372,7 @@
         appConfig = cfg; selectedCountry = cfg.defaultCountry || 'السعودية';
         if (cfg.whatsappNumber) { whatsappNumber = String(cfg.whatsappNumber).replace(/\D/g, '') || DEFAULT_WA; localStorage.setItem('arab_kitchen_wa', whatsappNumber); }
       }
-      fillCountries(); applyPriceVisibility(); syncOwnerWaLink_();
+      fillCountries(); applyPriceVisibility(); syncOwnerWaLink_(); applyAdminUi_();
 
       if (!(isOwnerClient || isAdmin)) {
         const chk = licenseKey ? await ArabKitchenAPI.verifyLicense(licenseKey) : { valid: false, message: 'مطلوب مفتاح تفعيل مفعل.' };
@@ -450,6 +455,7 @@
     const total = cart.reduce((s, c) => s + c.qty * convertPrice(c.basePrice).val, 0);
     document.getElementById('cartCount').textContent = cart.reduce((s, c) => s + c.qty, 0);
     document.getElementById('cartTotal').textContent = Math.round(total * 100) / 100;
+    document.getElementById('modalTotal').textContent = Math.round(total * 100) / 100;
     document.getElementById('cartCountryLabel').textContent = selectedCountry;
   }
   function renderCartList() { document.getElementById('cartList').innerHTML = !cart.length ? '<p>السلة فارغة.</p>' : cart.map(c => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><strong>${esc(c.name)}</strong><span>× ${c.qty}</span></div>`).join(''); }
@@ -529,7 +535,7 @@
   document.getElementById('calcFactor').oninput = e => { if (!activeRecipeItem) return; const base = Math.max(1, Number(activeRecipeItem.servings) || 6); const f = Math.max(0.1, Number(e.target.value) || 1); document.getElementById('calcPeople').value = Math.max(1, Math.round(base * f)); updateScaledRecipe(f); };
   document.getElementById('copyRecipeBtn').onclick = () => { if (!activeRecipeItem) return; navigator.clipboard?.writeText(`${activeRecipeItem.name}\n\n${document.getElementById('recIngredients').textContent}\n\n${document.getElementById('recSteps').textContent}`).then(() => alert('تم نسخ الوصفة')); };
   document.getElementById('printRecipeBtn').onclick = () => window.print();
-  document.getElementById('openCartBtn').onclick = () => { renderCartList(); document.getElementById('cartModal').classList.add('open'); };
+  document.getElementById('openCartBtn').onclick = () => { renderCartList(); updateCartBar(); document.getElementById('cartModal').classList.add('open'); };
   document.getElementById('submitOrderBtn').onclick = submitOrder;
   document.getElementById('openTrackBtn').onclick = () => { document.getElementById('trackPhone').value = localStorage.getItem('arab_last_order_phone') || ''; document.getElementById('trackModal').classList.add('open'); doTrack(false); if (trackPoll) clearInterval(trackPoll); trackPoll = setInterval(() => doTrack(true), 15000); };
   document.getElementById('closeTrackBtn').onclick = () => { closeModal('trackModal'); if (trackPoll) { clearInterval(trackPoll); trackPoll = null; } };
@@ -555,11 +561,10 @@
   document.getElementById('activateLicenseBtn').onclick = async () => { const k = document.getElementById('licenseInput').value.trim(); const chk = await ArabKitchenAPI.verifyLicense(k); if (!chk || !chk.valid) return alert(chk.message || 'غير مفعل'); showApprovalModal(k); };
   document.getElementById('licensesBtn').onclick = async () => { document.getElementById('licensesModal').classList.add('open'); document.getElementById('licensesList').innerHTML = 'جاري التحميل...'; allLicenses = await ArabKitchenAPI.getLicenses(adminPass); renderOwnerLicenses_(); };
   document.getElementById('adminBtn').onclick = async () => {
-    if (isAdmin) { isAdmin = false; adminPass = ''; ADMIN_ONLY.forEach(id => document.getElementById(id).style.display = 'none'); document.getElementById('adminBtn').textContent = '🔒 إدارة'; return loadAll(); }
+    if (isAdmin) { isAdmin = false; adminPass = ''; applyAdminUi_(); return loadAll(); }
     const p = prompt('كلمة مرور الإدارة:'); if (!p) return;
     const r = await ArabKitchenAPI.verifyAdmin(p); if (!r || !r.ok) return alert('كلمة المرور غير صحيحة');
-    isAdmin = true; adminPass = p; ADMIN_ONLY.forEach(id => document.getElementById(id).style.display = 'inline-block');
-    document.getElementById('adminBtn').textContent = '🔓 خروج'; await refreshOwnerChangeBadge_(); loadAll();
+    isAdmin = true; adminPass = p; applyAdminUi_(); await refreshOwnerChangeBadge_(); loadAll();
   };
 
   loadAll();
