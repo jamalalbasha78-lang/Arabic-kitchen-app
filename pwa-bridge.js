@@ -1,6 +1,4 @@
 const STORAGE_API_KEY = 'arab_kitchen_api_url';
-
-// ضع هنا رابط النشر النهائي لـ Google Apps Script Web App (/exec)
 const EMBEDDED_API_URL = 'https://script.google.com/macros/s/AKfycbxyrsWvh3gdmoBxnZZ1NmpuGk5U5BXXMicbvIUTqWyPpawExhXsySc4JuD7Omn6VHIYqA/exec';
 
 function getApiBase_() {
