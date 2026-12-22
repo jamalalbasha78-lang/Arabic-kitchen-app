@@ -251,6 +251,12 @@
   </div>
 </div>
 
+<script>
+  window.ARAB_KITCHEN_API_URL =
+    localStorage.getItem('arab_kitchen_api_url') ||
+    'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+</script>
+
 <script type="module">
   import { ArabKitchenAPI } from './pwa-bridge.js';
 
