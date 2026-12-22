@@ -253,9 +253,12 @@
 </div>
 
 <script>
-  window.ARAB_KITCHEN_API_URL =
-    localStorage.getItem('arab_kitchen_api_url') ||
+  const REAL_API_URL =
     'https://script.google.com/macros/s/AKfycbxg5sqhy3s7sDqJZHN2ObQzVPt3EO6mN97nb_mKQ50MTqofGW-ZLYOr9VtX3z9rEpdqLA/exec';
+  const savedApiUrl = (localStorage.getItem('arab_kitchen_api_url') || '').trim();
+  const effectiveApiUrl = (!savedApiUrl || savedApiUrl.includes('YOUR_DEPLOYMENT_ID')) ? REAL_API_URL : savedApiUrl;
+  localStorage.setItem('arab_kitchen_api_url', effectiveApiUrl);
+  window.ARAB_KITCHEN_API_URL = effectiveApiUrl;
 </script>
 
 <script type="module">
@@ -632,7 +635,7 @@
   document.getElementById('testApiBtn').onclick = () => testApiConnection_(document.getElementById('apiUrlInput').value);
   document.getElementById('saveApiBtn').onclick = async () => {
     const cleaned = document.getElementById('apiUrlInput').value.trim();
-    if (!cleaned) return setApiStatusBox_(false, 'يرجى إدخال رابط صالح قبل الحفظ.');
+    if (!cleaned || cleaned.includes('YOUR_DEPLOYMENT_ID')) return setApiStatusBox_(false, 'يرجى إدخال رابط نشر صحيح قبل الحفظ.');
     apiUrl = cleaned;
     window.ARAB_KITCHEN_API_URL = cleaned;
     localStorage.setItem('arab_kitchen_api_url', cleaned);
