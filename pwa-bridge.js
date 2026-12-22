@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-2o323CbTcj0uqTs5rY706oZ81pgyj_6jHvPfBVdJHZaYIQBz1ZewgI6rgsEbPKeVcg/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzzRt2vZw2dZTol1BTN55YySODjsShuXwrX7iX5pH__8LUECeGZFxCCJ_Myaatq7LOOwQ/exec';
 
 function assertValidEndpoint_() {
   const url = String(APPS_SCRIPT_URL || '').trim();
