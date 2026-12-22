@@ -948,7 +948,7 @@
   };
 
   document.getElementById('seedBtn').onclick = async () => {
-    if (!confirm('إعادة تعبئة الأصناف والإعدادات؟')) return;
+    if (!confirm('إعادة تعبئة الأصناف والإعدادات (264 صنفاً)؟')) return;
     const r = await ArabKitchenAPI.seedMenu(adminPass);
     alert('تمت تعبئة ' + r.count + ' صنفاً.');
     loadAll();
