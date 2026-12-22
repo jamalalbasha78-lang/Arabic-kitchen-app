@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arab-kitchen-v20';
+const CACHE_NAME = 'arab-kitchen-v21';
 const ASSETS = ['./', './index.html', './manifest.json', './pwa-bridge.js'];
 
 self.addEventListener('install', event => {
