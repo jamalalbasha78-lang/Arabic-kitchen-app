@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arab-kitchen-v5';
+const CACHE_NAME = 'arab-kitchen-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './pwa-bridge.js'];
 
 self.addEventListener('install', event => {
@@ -19,12 +19,22 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com')) return;
 
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.js')) {
+    event.respondWith(
+      fetch(req)
+        .then(res => {
+          if (res && res.status === 200 && url.origin === self.location.origin) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(req).then(cached => cached || fetch(req).then(res => {
-      if (res && res.status === 200 && url.origin === self.location.origin) {
-        caches.open(CACHE_NAME).then(cache => cache.put(req, res.clone()));
-      }
-      return res;
-    }))
+    caches.match(req).then(cached => cached || fetch(req))
   );
 });
