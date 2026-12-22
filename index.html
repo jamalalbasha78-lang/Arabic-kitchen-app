@@ -156,11 +156,11 @@
   <div class="modal">
     <h2>🔎 تتبع الطلب وتعديله</h2>
     <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:10px;">
-      <input id="trackPhone" class="input-ctl" placeholder="رقم الجوال">
+      <input id="trackPhone" class="input-ctl" placeholder="رقم الجوال (مطلوب)">
       <input id="trackOrderId" class="input-ctl" placeholder="رقم الطلب (اختياري)">
       <button class="btn-primary" id="doTrackBtn">بحث</button>
     </div>
-    <div id="trackResults">أدخل رقم الجوال أو رقم الطلب لمتابعة الحالة.</div>
+    <div id="trackResults">أدخل رقم الجوال لمتابعة الحالة.</div>
     <div class="modal-actions"><button class="btn-outline" data-close="trackModal">إغلاق</button></div>
   </div>
 </div>
@@ -208,13 +208,19 @@
   let licenseKey = (localStorage.getItem('arab_kitchen_license') || '').trim();
   let whatsappNumber = localStorage.getItem('arab_kitchen_wa') || DEFAULT_WA;
   let appConfig = { showPrices: false, defaultCountry: 'السعودية', whatsappNumber: DEFAULT_WA, countries: { 'السعودية': { currency: 'ر.س', rate: 1 } }, categories: [] };
-  let selectedCountry = 'السعودية', treeDimension = 'CAT', treeMode = 'ALL', treeValue = '', treeCountryFilter = '';
+  let selectedCountry = 'السعودية', treeDimension = 'CAT';
+  let treePath = { mode: 'ALL', root: '', sub: '' };
   let allItems = [], allLicenses = [], cart = [], favs = new Set(JSON.parse(localStorage.getItem('arab_favs') || '[]'));
   let isAdmin = false, adminPass = '', ordersTab = 'ACTIVE', pollTimer = null;
 
   document.getElementById('adminBtn').style.display = isOwnerClient ? 'inline-block' : 'none';
   const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   const closeModal = id => document.getElementById(id).classList.remove('open');
+
+  function splitCategory_(category) {
+    const parts = String(category || 'أخرى').split('>').map(s => s.trim()).filter(Boolean);
+    return { root: parts[0] || 'أخرى', sub: parts[1] || '' };
+  }
 
   function convertPrice(baseSar) {
     const cfg = (appConfig.countries && appConfig.countries[selectedCountry]) || { currency: 'ر.س', rate: 1 };
@@ -290,50 +296,107 @@
     sel.innerHTML = names.map(c => `<option value="${esc(c)}">${esc(c)} (${esc(appConfig.countries[c].currency)})</option>`).join('');
     sel.value = names.includes(selectedCountry) ? selectedCountry : names[0];
   }
-  function setTreeDimension(dim) { treeDimension = dim; treeMode = 'ALL'; treeValue = ''; treeCountryFilter = ''; buildTree(); renderItems(); }
+  function setTreeDimension(dim) { treeDimension = dim; treePath = { mode: 'ALL', root: '', sub: '' }; buildTree(); renderItems(); }
+
   function buildTree() {
     document.getElementById('treeModeCatBtn').className = treeDimension === 'CAT' ? 'btn-primary' : 'btn-outline';
     document.getElementById('treeModeCountryBtn').className = treeDimension === 'COUNTRY' ? 'btn-primary' : 'btn-outline';
-    const container = document.getElementById('treeContainer'); container.innerHTML = '';
+    const container = document.getElementById('treeContainer');
+    container.innerHTML = '';
+
     const tree = {};
     allItems.forEach(it => {
-      const k1 = treeDimension === 'COUNTRY' ? String(it.country || 'عام') : String(it.category || 'أخرى').split('>')[0].trim();
-      const k2 = treeDimension === 'COUNTRY' ? String(it.category || 'أخرى').split('>')[0].trim() : String(it.category || 'أخرى').split('>')[1]?.trim() || '';
-      if (!tree[k1]) tree[k1] = { count: 0, subs: {} }; tree[k1].count++;
-      if (k2) tree[k1].subs[k2] = (tree[k1].subs[k2] || 0) + 1;
+      const cat = splitCategory_(it.category);
+      const country = String(it.country || 'عام').trim();
+      const root = treeDimension === 'COUNTRY' ? country : cat.root;
+      const sub = treeDimension === 'COUNTRY' ? cat.root : cat.sub;
+      if (!tree[root]) tree[root] = { count: 0, subs: {} };
+      tree[root].count++;
+      if (sub) tree[root].subs[sub] = (tree[root].subs[sub] || 0) + 1;
     });
-    Object.keys(tree).forEach(root => {
+
+    Object.keys(tree).sort().forEach(root => {
       const node = document.createElement('div');
-      const btn = document.createElement('button'); btn.className = `tree-btn ${treeMode === 'ROOT' && treeValue === root ? 'active' : ''}`;
-      btn.innerHTML = `<span>▸ ${esc(root)}</span><span>${tree[root].count}</span>`;
-      btn.onclick = () => { treeMode = 'ROOT'; treeValue = root; treeCountryFilter = root; if (treeDimension === 'COUNTRY') { selectedCountry = root; document.getElementById('countrySelect').value = root; applyPriceVisibility(); } buildTree(); renderItems(); };
-      const kids = document.createElement('div'); kids.className = 'tree-children';
-      Object.keys(tree[root].subs).forEach(sub => {
-        const sBtn = document.createElement('button'); sBtn.className = `tree-btn ${treeMode === 'SUB' && treeValue === sub ? 'active' : ''}`;
+      const isRootActive = treePath.mode !== 'ALL' && treePath.root === root;
+
+      const btn = document.createElement('button');
+      btn.className = `tree-btn ${treePath.mode === 'ROOT' && treePath.root === root ? 'active' : ''}`;
+      btn.innerHTML = `<span>${isRootActive ? '▾' : '▸'} ${esc(root)}</span><span>${tree[root].count}</span>`;
+      btn.onclick = () => {
+        treePath = { mode: 'ROOT', root, sub: '' };
+        if (treeDimension === 'COUNTRY') {
+          selectedCountry = root;
+          document.getElementById('countrySelect').value = root;
+          applyPriceVisibility();
+        }
+        buildTree();
+        renderItems();
+      };
+
+      const kids = document.createElement('div');
+      kids.className = 'tree-children';
+      kids.style.display = (isRootActive || treePath.mode === 'ALL') ? 'block' : 'none';
+
+      Object.keys(tree[root].subs).sort().forEach(sub => {
+        const isSubActive = treePath.mode === 'SUB' && treePath.root === root && treePath.sub === sub;
+        const sBtn = document.createElement('button');
+        sBtn.className = `tree-btn ${isSubActive ? 'active' : ''}`;
         sBtn.innerHTML = `<span>• ${esc(sub)}</span><span>${tree[root].subs[sub]}</span>`;
-        sBtn.onclick = () => { treeMode = 'SUB'; treeValue = sub; treeCountryFilter = root; buildTree(); renderItems(); };
+        sBtn.onclick = () => {
+          treePath = { mode: 'SUB', root, sub };
+          if (treeDimension === 'COUNTRY') {
+            selectedCountry = root;
+            document.getElementById('countrySelect').value = root;
+            applyPriceVisibility();
+          }
+          buildTree();
+          renderItems();
+        };
         kids.appendChild(sBtn);
       });
-      node.append(btn, kids); container.appendChild(node);
+
+      node.append(btn, kids);
+      container.appendChild(node);
     });
   }
+
   function renderItems() {
-    const q = document.getElementById('searchInput').value.trim().toLowerCase(), st = document.getElementById('statusFilter').value;
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const st = document.getElementById('statusFilter').value;
+
     const list = allItems.filter(i => {
-      const cat = String(i.category || ''), country = String(i.country || '');
-      const matchTree =
-        treeMode === 'ALL' ||
-        (treeDimension === 'COUNTRY' && treeMode === 'ROOT' && country === treeCountryFilter) ||
-        (treeDimension === 'CAT' && treeMode === 'ROOT' && cat.split('>')[0].trim() === treeValue) ||
-        (treeMode === 'SUB' && (treeDimension === 'COUNTRY' ? (country === treeCountryFilter && cat.split('>')[0].trim() === treeValue) : (cat === `${treeCountryFilter} > ${treeValue}` || cat.endsWith(`> ${treeValue}`))));
+      const cat = splitCategory_(i.category);
+      const country = String(i.country || 'عام').trim();
+
+      let matchTree = true;
+      if (treePath.mode === 'ROOT') {
+        matchTree = treeDimension === 'COUNTRY' ? (country === treePath.root) : (cat.root === treePath.root);
+      } else if (treePath.mode === 'SUB') {
+        matchTree = treeDimension === 'COUNTRY'
+          ? (country === treePath.root && cat.root === treePath.sub)
+          : (cat.root === treePath.root && cat.sub === treePath.sub);
+      }
+
       const matchStatus = st === 'الكل' || (st === 'المفضلة' ? favs.has(i.id) : i.status === st);
-      const matchQ = !q || i.name.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
+      const matchQ = !q || i.name.toLowerCase().includes(q) || String(i.category || '').toLowerCase().includes(q);
       return matchTree && matchStatus && matchQ;
     });
-    const activeTitle = treeMode === 'ALL' ? 'الكل' : `${treeCountryFilter}${treeMode === 'SUB' ? ' > ' + treeValue : ''}`;
-    document.getElementById('statsBar').innerHTML = `<span class="stat-chip">العنوان: <strong>${esc(activeTitle)}</strong></span><span class="stat-chip">الأصناف: <strong>${list.length}</strong> / ${allItems.length}</span>`;
-    const grid = document.getElementById('itemsGrid'); grid.innerHTML = '';
-    if (!list.length) { grid.innerHTML = '<p>لا توجد أصناف ضمن العنوان المختار.</p>'; return; }
+
+    const activeTitle = treePath.mode === 'ALL'
+      ? 'الكل'
+      : (treePath.mode === 'SUB' ? `${treePath.root} > ${treePath.sub}` : treePath.root);
+
+    document.getElementById('statsBar').innerHTML =
+      `<span class="stat-chip">العنوان: <strong>${esc(activeTitle)}</strong></span>` +
+      `<span class="stat-chip">الأصناف: <strong>${list.length}</strong> / ${allItems.length}</span>`;
+
+    const grid = document.getElementById('itemsGrid');
+    grid.innerHTML = '';
+    if (!list.length) {
+      grid.innerHTML = '<p>لا توجد أصناف ضمن العنوان المختار.</p>';
+      return;
+    }
+
     list.forEach(i => {
       const p = convertPrice(i.price), card = document.createElement('div'); card.className = 'card';
       card.innerHTML = `<img class="card-img" src="${esc(i.imageUrl || FALLBACK_IMG)}"><div class="card-body"><div class="meta"><span class="badge country">${esc(i.country)}</span><span class="badge">${esc(i.status)}</span>${esc(i.category)}</div><h3 style="margin:0 0 6px;">${esc(i.name)}</h3><div class="price-row">${appConfig.showPrices ? `<span class="price">${p.val} ${esc(p.currency)}</span>` : '<span></span>'}<button class="btn-primary" data-add="${esc(i.id)}">+ أضف</button></div></div>`;
@@ -341,6 +404,7 @@
       grid.appendChild(card);
     });
   }
+
   function addToCart(id, qty = 1) { const it = allItems.find(x => x.id === id); if (!it) return; const ex = cart.find(c => c.id === id); if (ex) ex.qty += qty; else cart.push({ id: it.id, name: it.name, basePrice: it.price, qty }); updateCartBar(); }
   function updateCartBar() {
     const total = cart.reduce((s, c) => s + c.qty * convertPrice(c.basePrice).val, 0);
@@ -365,13 +429,16 @@
 
   async function doTrack() {
     const phone = document.getElementById('trackPhone').value.trim(), oid = document.getElementById('trackOrderId').value.trim();
-    const res = await ArabKitchenAPI.trackOrder(phone, oid);
     const box = document.getElementById('trackResults');
-    if (!res || !res.ok) return box.innerHTML = '<div class="error-box">تعذر التتبع</div>';
+    if (!phone && !oid) return box.innerHTML = '<div class="error-box">أدخل رقم الجوال للتتبع (ورقم الطلب اختياري).</div>';
+    box.innerHTML = 'جاري البحث...';
+    let res;
+    try { res = await ArabKitchenAPI.trackOrder(phone, oid); } catch (e) { return box.innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+    if (!res || !res.ok) return box.innerHTML = `<div class="error-box">${esc((res && res.error) || 'تعذر التتبع')}</div>`;
+
     let html = '';
     (res.orders || []).forEach(o => {
-      const cartDetails = cart.map(c => `${c.name} × ${c.qty}`).join(' | ');
-      html += `<div class="order-card"><strong>${esc(o.orderId)}</strong> — <span>${esc(o.status)}</span><div class="meta">إشعار الحالة: طلبك حالياً (${esc(o.status)})</div><div>${esc(o.details)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">`;
+      html += `<div class="order-card"><strong>${esc(o.orderId)}</strong> — <span>${esc(o.status)}</span><div class="meta">إشعار الحالة: طلبك حالياً (${esc(o.status)}) • الجوال: ${esc(o.phone)}</div><div style="margin-bottom:8px;">${esc(o.details)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">`;
       if (o.canEditDirect) {
         html += `<button class="btn-primary" data-upd="${esc(o.orderId)}" data-ph="${esc(o.phone)}">تعديل/إضافة من السلة</button><button class="btn-danger" data-del="${esc(o.orderId)}" data-ph="${esc(o.phone)}">حذف الطلب</button>`;
       } else {
@@ -380,22 +447,28 @@
       html += `</div></div>`;
     });
     (res.changeRequests || []).forEach(r => {
-      html += `<div class="box" style="margin-bottom:8px;">طلب تعديل <strong>${esc(r.requestId)}</strong> للطلب ${esc(r.targetOrderId)} — القرار: <strong>${esc(r.decision)}</strong> ${r.decisionNote ? '(' + esc(r.decisionNote) + ')' : ''}</div>`;
+      html += `<div class="box" style="margin-bottom:8px;">طلب تعديل <strong>${esc(r.requestId)}</strong> للطلب <strong>${esc(r.targetOrderId)}</strong> — القرار: <strong>${esc(r.decision)}</strong> ${r.decisionNote ? '(' + esc(r.decisionNote) + ')' : ''}</div>`;
     });
-    box.innerHTML = html || '<p>لا توجد طلبات مطابقة.</p>';
+    box.innerHTML = html || '<p>لا توجد طلبات مطابقة لهذا الجوال.</p>';
+
     box.querySelectorAll('[data-upd]').forEach(b => b.onclick = async () => {
       const items = cart.map(c => ({ name: c.name, qty: c.qty, unitPrice: convertPrice(c.basePrice).val }));
+      if (!items.length) return alert('أضف أصنافاً إلى السلة أولاً لتحديث الطلب.');
       const r = await ArabKitchenAPI.mutateOrderBeforeApproval({ orderId: b.dataset.upd, phone: b.dataset.ph, mode: 'UPDATE', order: { items, total: items.reduce((s, x) => s + x.qty * x.unitPrice, 0) } });
       alert(r.message || r.error); doTrack();
     });
     box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('تأكيد حذف الطلب قبل الاعتماد؟')) return;
       const r = await ArabKitchenAPI.mutateOrderBeforeApproval({ orderId: b.dataset.upd, phone: b.dataset.ph, mode: 'DELETE' });
       alert(r.message || r.error); doTrack();
     });
     box.querySelectorAll('[data-chg]').forEach(b => b.onclick = async () => {
-      const details = cart.map(c => `${c.name} × ${c.qty}`).join(' | ') || 'طلب إلغاء فقط';
+      const note = prompt('اكتب سبب التعديل أو الإلغاء (اتركه فارغاً للإلغاء فقط):', '');
+      if (note === null) return;
+      const cartDetails = cart.map(c => `${c.name} × ${c.qty} = ${c.qty * convertPrice(c.basePrice).val}`).join(' | ');
       const reqType = cart.length ? 'CANCEL_AND_REPLACE' : 'CANCEL_ONLY';
-      const r = await ArabKitchenAPI.submitChangeRequest({ targetOrderId: b.dataset.chg, phone: b.dataset.ph, requestType, details, total: cart.reduce((s, c) => s + c.qty * convertPrice(c.basePrice).val, 0), notes: 'إلغاء الطلب السابق واعتماد البديل' });
+      const details = cartDetails || `طلب إلغاء الطلب ${b.dataset.chg}`;
+      const r = await ArabKitchenAPI.submitChangeRequest({ targetOrderId: b.dataset.chg, phone: b.dataset.ph, requestType, details, total: cart.reduce((s, c) => s + c.qty * convertPrice(c.basePrice).val, 0), notes: note.trim() });
       alert(r.message || r.error); doTrack();
     });
   }
@@ -420,7 +493,7 @@
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
   document.getElementById('treeModeCatBtn').onclick = () => setTreeDimension('CAT');
   document.getElementById('treeModeCountryBtn').onclick = () => setTreeDimension('COUNTRY');
-  document.getElementById('treeResetBtn').onclick = () => { treeMode = 'ALL'; treeValue = ''; treeCountryFilter = ''; buildTree(); renderItems(); };
+  document.getElementById('treeResetBtn').onclick = () => { treePath = { mode: 'ALL', root: '', sub: '' }; buildTree(); renderItems(); };
   document.getElementById('searchInput').oninput = renderItems;
   document.getElementById('statusFilter').onchange = renderItems;
   document.getElementById('openCartBtn').onclick = () => { renderCartList(); document.getElementById('cartModal').classList.add('open'); };
