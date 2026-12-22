@@ -189,6 +189,7 @@
   <h1>🍽️ المطبخ العربي</h1>
   <div class="header-actions">
     <button class="btn-light" id="shareAppBtn">🔗 مشاركة</button>
+    <button class="btn-light" id="licensesBtn" style="display:none">🔑 التراخيص</button>
     <button class="btn-light" id="waConfigBtn" style="display:none">📲 واتساب</button>
     <button class="btn-light" id="togglePriceBtn" style="display:none">👁️ الأسعار: مخفية</button>
     <button class="btn-light" id="ordersBtn" style="display:none">📦 الطلبات</button>
@@ -236,6 +237,50 @@
   <button class="btn-accent" id="openCartBtn">إتمام الطلب</button>
 </div>
 
+<div class="modal-backdrop" id="paywallModal">
+  <div class="modal" style="max-width:520px;">
+    <h2>🔐 تفعيل نسخة المطبخ العربي</h2>
+    <p class="meta" id="paywallMsg">هذا التطبيق يتطلب مفتاح ترخيص معتمداً وموافقة يدوية من المالك بعد إتمام الدفع.</p>
+    <div class="field">
+      <label>مفتاح الترخيص (License Key)</label>
+      <input id="licenseInput" placeholder="مثال: AK-OWNER-0000">
+    </div>
+    <div class="modal-actions" style="justify-content:space-between;margin-bottom:14px;">
+      <button class="btn-primary" id="activateLicenseBtn">تفعيل المفتاح</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+    <h3 style="margin:0 0 8px;">طلب شراء / اعتماد يدوي</h3>
+    <div class="field"><label>الاسم أو اسم المنشأة *</label><input id="reqClientName"></div>
+    <div class="field"><label>رقم الجوال / واتساب *</label><input id="reqClientPhone"></div>
+    <div class="field">
+      <label>نوع التملك</label>
+      <select id="reqPlan">
+        <option value="ترخيص نسخة (White-label)">ترخيص نسخة (White-label)</option>
+        <option value="اشتراك سنوي">اشتراك سنوي</option>
+        <option value="شراء الكود المصدر">شراء الكود المصدر</option>
+      </select>
+    </div>
+    <div class="field"><label>ملاحظات الدفع / التحويل</label><textarea id="reqNotes" rows="2"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-wa" id="submitLicenseReqBtn">إرسال طلب الاعتماد</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="licensesModal">
+  <div class="modal" style="max-width:720px;">
+    <h2>🔑 إدارة التراخيص والموافقات اليدوية</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr 140px auto;gap:8px;margin-bottom:12px;">
+      <input id="newLicClient" class="input-ctl" placeholder="اسم العميل">
+      <input id="newLicPhone" class="input-ctl" placeholder="الجوال">
+      <input id="newLicExpiry" class="input-ctl" type="date">
+      <button class="btn-primary" id="createLicBtn">+ مفتاح</button>
+    </div>
+    <div id="licensesList">جاري التحميل...</div>
+    <div class="modal-actions"><button class="btn-outline" data-close="licensesModal">إغلاق</button></div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="waModal">
   <div class="modal">
     <h2>📲 إعداد رقم الواتساب</h2>
@@ -243,7 +288,6 @@
       <label>رقم الواتساب بصيغة دولية (بدون + أو أصفار بادئة)</label>
       <input id="waNumberInput" placeholder="مثال: 966500000000">
     </div>
-    <div class="meta">يُحفظ الرقم في ورقة الإعدادات بـ Google Sheets ويُحدّث محلياً ليتزامن عبر جميع الأجهزة.</div>
     <div class="modal-actions">
       <button class="btn-outline" data-close="waModal">إلغاء</button>
       <button class="btn-primary" id="saveWaBtn">حفظ الرقم</button>
@@ -314,7 +358,7 @@
     <div class="field"><label>التكلفة (إدارة)</label><input id="fCost" type="number"></div>
     <div class="field"><label>الحالة</label><select id="fStatus"><option>متوفر</option><option>موسمي</option><option>حسب الطلب</option><option>نفد</option></select></div>
     <div class="field"><label>المخزون</label><input id="fStock" type="number"></div>
-    <div class="field"><label>رابط الصورة (أو رابط Google Drive)</label><input id="fImage"></div>
+    <div class="field"><label>رابط الصورة</label><input id="fImage"></div>
     <div class="field"><label>وصف وملاحظات</label><textarea id="fNotes" rows="2"></textarea></div>
     <div class="field"><label>المقادير</label><textarea id="fIngredients" rows="2"></textarea></div>
     <div class="field"><label>طريقة التحضير</label><textarea id="fRecipe" rows="4"></textarea></div>
@@ -339,11 +383,12 @@
 
   const APP_SHARE_URL = 'https://jamalalbasha78-lang.github.io/Interactive-Arab-Kitchen-app/';
   const DEFAULT_WHATSAPP_NUMBER = '966500000000';
-  const ADMIN_ONLY_BUTTONS = ['togglePriceBtn', 'ordersBtn', 'seedBtn', 'addItemBtn', 'waConfigBtn'];
+  const ADMIN_ONLY_BUTTONS = ['licensesBtn', 'togglePriceBtn', 'ordersBtn', 'seedBtn', 'addItemBtn', 'waConfigBtn'];
   const FALLBACK_IMG = 'data:image/svg+xml,' + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#3f5731"/><text x="320" y="190" font-size="38" fill="#fff" text-anchor="middle">المطبخ العربي</text></svg>'
   );
 
+  let licenseKey = localStorage.getItem('arab_kitchen_license') || '';
   let whatsappNumber = localStorage.getItem('arab_kitchen_wa') || DEFAULT_WHATSAPP_NUMBER;
   let appConfig = {
     showPrices: false,
@@ -374,6 +419,12 @@
     document.getElementById(id).classList.remove('open');
   }
 
+  function openPaywall(msg) {
+    if (msg) document.getElementById('paywallMsg').textContent = msg;
+    document.getElementById('licenseInput').value = licenseKey;
+    document.getElementById('paywallModal').classList.add('open');
+  }
+
   function toggleFav(id) {
     if (favs.has(id)) favs.delete(id); else favs.add(id);
     localStorage.setItem('arab_favs', JSON.stringify([...favs]));
@@ -399,7 +450,15 @@
   async function loadAll() {
     document.getElementById('itemsGrid').innerHTML = 'جاري التحميل...';
     try {
-      const cfg = await ArabKitchenAPI.getConfig();
+      const licCheck = await ArabKitchenAPI.verifyLicense(licenseKey);
+      if ((!licCheck || !licCheck.valid) && !isAdmin) {
+        openPaywall((licCheck && licCheck.message) || 'مطلوب مفتاح ترخيص معتمد.');
+        document.getElementById('itemsGrid').innerHTML =
+          '<div class="error-box">النسخة مقفلة بانتظار موافقة المالك وتأكيد الدفع.</div>';
+        return;
+      }
+
+      const cfg = await ArabKitchenAPI.getConfig(licenseKey);
       if (cfg && cfg.countries) {
         appConfig = cfg;
         selectedCountry = cfg.defaultCountry || Object.keys(cfg.countries)[0] || 'السعودية';
@@ -412,14 +471,15 @@
       fillAdminDropdowns();
       applyPriceVisibility();
 
-      const items = await ArabKitchenAPI.getItems(isAdmin, adminPass);
-      allItems = Array.isArray(items) ? items : [];
+      const itemsRes = await ArabKitchenAPI.getItems(licenseKey, isAdmin, adminPass);
+      const items = Array.isArray(itemsRes) ? itemsRes : (itemsRes && itemsRes.items) || [];
+      allItems = items;
       buildTree();
       renderItems();
       updateCartBar();
     } catch (err) {
       document.getElementById('itemsGrid').innerHTML =
-        `<div class="error-box">تعذر الاتصال بـ Apps Script: ${escAttr(err && err.message ? err.message : 'تحقق من رابط APPS_SCRIPT_URL والنشر')}</div>`;
+        `<div class="error-box">تعذر الاتصال بـ Apps Script: ${escAttr(err && err.message ? err.message : 'تحقق من الرابط والنشر')}</div>`;
     }
   }
 
@@ -448,122 +508,51 @@
 
   function setTreeDimension(dim) {
     treeDimension = dim;
-    treeMode = 'ALL';
-    treeValue = '';
-    treeCountryFilter = '';
-    buildTree();
-    renderItems();
+    treeMode = 'ALL'; treeValue = ''; treeCountryFilter = '';
+    buildTree(); renderItems();
   }
 
   function buildTree() {
     document.getElementById('treeModeCatBtn').className = treeDimension === 'CAT' ? 'btn-primary' : 'btn-outline';
     document.getElementById('treeModeCountryBtn').className = treeDimension === 'COUNTRY' ? 'btn-primary' : 'btn-outline';
-
     const container = document.getElementById('treeContainer');
     container.innerHTML = '';
 
-    if (treeDimension === 'COUNTRY') {
-      const map = {};
-      allItems.forEach(it => {
-        const c = String(it.country || 'عام');
-        const p = String(it.category || 'أخرى').split('>').map(s => s.trim());
-        const root = p[0] || 'أخرى', sub = p[1] || '';
-        if (!map[c]) map[c] = { count: 0, roots: {} };
-        map[c].count++;
-        if (!map[c].roots[root]) map[c].roots[root] = { count: 0, subs: {} };
-        map[c].roots[root].count++;
-        if (sub) map[c].roots[root].subs[sub] = (map[c].roots[root].subs[sub] || 0) + 1;
-      });
-      const countries = Object.keys(map);
-      if (!Object.keys(openCountries).length && countries.length) openCountries[countries[0]] = true;
-
-      countries.forEach(c => {
-        const node = document.createElement('div');
-        node.className = 'tree-node';
-        const btn = document.createElement('button');
-        btn.className = `tree-btn ${treeMode === 'COUNTRY' && treeCountryFilter === c ? 'active' : ''}`;
-        btn.innerHTML = `<span>${openCountries[c] ? '▾' : '▸'} 🌍 ${escAttr(c)}</span><span>${map[c].count}</span>`;
-        btn.onclick = () => {
-          openCountries[c] = !openCountries[c];
-          treeMode = 'COUNTRY'; treeCountryFilter = c; treeValue = '';
-          syncCurrencyCountryIfExists(c); buildTree(); renderItems();
-        };
-        const kids = document.createElement('div');
-        kids.className = `tree-children ${openCountries[c] ? 'open' : ''}`;
-
-        Object.keys(map[c].roots).forEach(root => {
-          const rKey = `${c}||${root}`;
-          const rNode = document.createElement('div');
-          rNode.className = 'tree-node';
-          const rBtn = document.createElement('button');
-          rBtn.className = `tree-btn ${treeMode === 'COUNTRY_ROOT' && treeCountryFilter === c && treeValue === root ? 'active' : ''}`;
-          rBtn.innerHTML = `<span>${openCountryRoots[rKey] ? '▾' : '▸'} ${escAttr(root)}</span><span>${map[c].roots[root].count}</span>`;
-          rBtn.onclick = () => {
-            openCountryRoots[rKey] = !openCountryRoots[rKey];
-            treeMode = 'COUNTRY_ROOT'; treeCountryFilter = c; treeValue = root;
-            syncCurrencyCountryIfExists(c); buildTree(); renderItems();
-          };
-          const rKids = document.createElement('div');
-          rKids.className = `tree-children ${openCountryRoots[rKey] ? 'open' : ''}`;
-
-          Object.keys(map[c].roots[root].subs).forEach(sub => {
-            const full = `${root} > ${sub}`;
-            const sNode = document.createElement('div');
-            sNode.className = 'tree-node';
-            const sBtn = document.createElement('button');
-            sBtn.className = `tree-btn ${treeMode === 'COUNTRY_FULL' && treeCountryFilter === c && treeValue === full ? 'active' : ''}`;
-            sBtn.innerHTML = `<span>• ${escAttr(sub)}</span><span>${map[c].roots[root].subs[sub]}</span>`;
-            sBtn.onclick = () => {
-              treeMode = 'COUNTRY_FULL'; treeCountryFilter = c; treeValue = full;
-              syncCurrencyCountryIfExists(c); buildTree(); renderItems();
-            };
-            sNode.appendChild(sBtn); rKids.appendChild(sNode);
-          });
-          rNode.appendChild(rBtn); rNode.appendChild(rKids); kids.appendChild(rNode);
-        });
-        node.appendChild(btn); node.appendChild(kids); container.appendChild(node);
-      });
-      return;
-    }
-
     const tree = {};
     allItems.forEach(it => {
-      const p = String(it.category || 'أخرى').split('>').map(s => s.trim());
-      const root = p[0] || 'أخرى', sub = p[1] || '';
-      if (!tree[root]) tree[root] = { count: 0, subs: {} };
-      tree[root].count++;
-      if (sub) tree[root].subs[sub] = (tree[root].subs[sub] || 0) + 1;
+      const k1 = treeDimension === 'COUNTRY' ? String(it.country || 'عام') : String(it.category || 'أخرى').split('>')[0].trim();
+      const k2 = treeDimension === 'COUNTRY' ? String(it.category || 'أخرى').split('>')[0].trim() : String(it.category || 'أخرى').split('>')[1]?.trim() || '';
+      if (!tree[k1]) tree[k1] = { count: 0, subs: {} };
+      tree[k1].count++;
+      if (k2) tree[k1].subs[k2] = (tree[k1].subs[k2] || 0) + 1;
     });
-    const roots = Object.keys(tree);
-    if (!Object.keys(openRoots).length && roots.length) openRoots[roots[0]] = true;
 
-    roots.forEach(root => {
+    Object.keys(tree).forEach(root => {
       const node = document.createElement('div');
       node.className = 'tree-node';
       const btn = document.createElement('button');
       btn.className = `tree-btn ${treeMode === 'ROOT' && treeValue === root ? 'active' : ''}`;
-      btn.innerHTML = `<span>${openRoots[root] ? '▾' : '▸'} ${escAttr(root)}</span><span>${tree[root].count}</span>`;
+      btn.innerHTML = `<span>▸ ${escAttr(root)}</span><span>${tree[root].count}</span>`;
       btn.onclick = () => {
-        openRoots[root] = !openRoots[root];
-        treeMode = 'ROOT'; treeValue = root; treeCountryFilter = '';
+        treeMode = 'ROOT'; treeValue = root; treeCountryFilter = root;
+        if (treeDimension === 'COUNTRY') syncCurrencyCountryIfExists(root);
         buildTree(); renderItems();
       };
       const kids = document.createElement('div');
-      kids.className = `tree-children ${openRoots[root] ? 'open' : ''}`;
+      kids.className = 'tree-children open';
       Object.keys(tree[root].subs).forEach(sub => {
-        const full = `${root} > ${sub}`;
-        const sNode = document.createElement('div');
-        sNode.className = 'tree-node';
         const sBtn = document.createElement('button');
-        sBtn.className = `tree-btn ${treeMode === 'FULL' && treeValue === full ? 'active' : ''}`;
+        sBtn.className = `tree-btn ${treeMode === 'SUB' && treeValue === sub ? 'active' : ''}`;
+        sBtn.style.marginTop = '4px';
         sBtn.innerHTML = `<span>• ${escAttr(sub)}</span><span>${tree[root].subs[sub]}</span>`;
         sBtn.onclick = () => {
-          treeMode = 'FULL'; treeValue = full; treeCountryFilter = '';
-          buildTree(); renderItems();
+          treeMode = 'SUB'; treeValue = sub; treeCountryFilter = root;
+          renderItems();
         };
-        sNode.appendChild(sBtn); kids.appendChild(sNode);
+        kids.appendChild(sBtn);
       });
-      node.appendChild(btn); node.appendChild(kids); container.appendChild(node);
+      node.append(btn, kids);
+      container.appendChild(node);
     });
   }
 
@@ -574,21 +563,17 @@
       const cat = String(i.category || ''), country = String(i.country || '');
       const matchTree =
         treeMode === 'ALL' ||
-        (treeMode === 'ROOT' && cat.split('>')[0].trim() === treeValue) ||
-        (treeMode === 'FULL' && cat.trim() === treeValue) ||
-        (treeMode === 'COUNTRY' && country === treeCountryFilter) ||
-        (treeMode === 'COUNTRY_ROOT' && country === treeCountryFilter && cat.split('>')[0].trim() === treeValue) ||
-        (treeMode === 'COUNTRY_FULL' && country === treeCountryFilter && cat.trim() === treeValue);
+        (treeDimension === 'COUNTRY' && treeMode === 'ROOT' && country === treeCountryFilter) ||
+        (treeDimension === 'CAT' && treeMode === 'ROOT' && cat.split('>')[0].trim() === treeValue) ||
+        (treeMode === 'SUB' && (cat.includes(treeValue) || country === treeCountryFilter));
       const matchStatus = st === 'الكل' || (st === 'المفضلة' ? favs.has(i.id) : i.status === st);
-      const matchQ = !q || i.name.toLowerCase().includes(q) || country.toLowerCase().includes(q) || cat.toLowerCase().includes(q) || String(i.ingredients || '').toLowerCase().includes(q);
+      const matchQ = !q || i.name.toLowerCase().includes(q) || country.toLowerCase().includes(q) || cat.toLowerCase().includes(q);
       return matchTree && matchStatus && matchQ;
     });
 
-    const totalStock = list.reduce((s, x) => s + (Number(x.stock) || 0), 0);
     document.getElementById('statsBar').innerHTML =
       `<span class="stat-chip">الأصناف: <strong>${list.length}</strong> / ${allItems.length}</span>` +
-      `<span class="stat-chip">المفضلة: <strong>${favs.size}</strong></span>` +
-      (isAdmin ? `<span class="stat-chip">إجمالي المخزون: <strong>${totalStock}</strong></span>` : '');
+      `<span class="stat-chip">المفضلة: <strong>${favs.size}</strong></span>`;
 
     const grid = document.getElementById('itemsGrid');
     grid.innerHTML = '';
@@ -602,7 +587,7 @@
         <img class="card-img" src="${escAttr(i.imageUrl || FALLBACK_IMG)}" alt="${escAttr(i.name)}">
         <div class="card-body">
           <div>
-            <div class="meta"><span class="badge country">${escAttr(i.country)}</span><span class="badge">${escAttr(i.status)}</span>${escAttr(i.category)} • ${escAttr(i.unit)}</div>
+            <div class="meta"><span class="badge country">${escAttr(i.country)}</span><span class="badge">${escAttr(i.status)}</span>${escAttr(i.category)}</div>
             <h3>${escAttr(i.name)}</h3>
             <div class="meta">${escAttr(i.notes || '')}</div>
             ${isAdmin ? `<div class="admin-note">أساس: ${i.price} ر.س | تكلفة: ${i.cost} | مخزون: ${i.stock}</div>` : ''}
@@ -617,33 +602,15 @@
       img.onerror = () => { img.src = FALLBACK_IMG; };
 
       const actions = card.querySelector('.card-actions');
-      const favBtn = document.createElement('button');
-      favBtn.className = 'btn-outline';
-      favBtn.textContent = favs.has(i.id) ? '★' : '☆';
-      favBtn.onclick = () => toggleFav(i.id);
-
-      const recBtn = document.createElement('button');
-      recBtn.className = 'btn-outline';
-      recBtn.textContent = '📖 التحضير';
-      recBtn.onclick = () => openRecipeModal(i.id);
-
-      actions.appendChild(favBtn);
-      actions.appendChild(recBtn);
-
+      const favBtn = document.createElement('button'); favBtn.className = 'btn-outline'; favBtn.textContent = favs.has(i.id) ? '★' : '☆'; favBtn.onclick = () => toggleFav(i.id);
+      const recBtn = document.createElement('button'); recBtn.className = 'btn-outline'; recBtn.textContent = '📖 التحضير'; recBtn.onclick = () => openRecipeModal(i.id);
+      const addBtn = document.createElement('button'); addBtn.className = 'btn-primary'; addBtn.textContent = '+ أضف'; addBtn.onclick = () => addToCart(i.id, 1);
+      actions.append(favBtn, recBtn);
       if (isAdmin) {
-        const editBtn = document.createElement('button');
-        editBtn.className = 'btn-outline';
-        editBtn.textContent = 'تعديل';
-        editBtn.onclick = () => openItemModal(i.id);
+        const editBtn = document.createElement('button'); editBtn.className = 'btn-outline'; editBtn.textContent = 'تعديل'; editBtn.onclick = () => openItemModal(i.id);
         actions.appendChild(editBtn);
       }
-
-      const addBtn = document.createElement('button');
-      addBtn.className = 'btn-primary';
-      addBtn.textContent = '+ أضف';
-      addBtn.onclick = () => addToCart(i.id, 1);
       actions.appendChild(addBtn);
-
       grid.appendChild(card);
     });
   }
@@ -656,9 +623,7 @@
     const i = allItems.find(x => x.id === id);
     if (!i) return;
     activeRecipeItem = i;
-    const recImg = document.getElementById('recImg');
-    recImg.src = i.imageUrl || FALLBACK_IMG;
-    recImg.onerror = () => { recImg.src = FALLBACK_IMG; };
+    document.getElementById('recImg').src = i.imageUrl || FALLBACK_IMG;
     document.getElementById('recTitle').textContent = i.name;
     document.getElementById('recMeta').textContent = `${i.country} • ${i.category} • ${i.unit}`;
     document.getElementById('calcPeople').value = i.servings || 6;
@@ -666,29 +631,8 @@
     updateScaledRecipe(1);
     document.getElementById('recSteps').textContent = i.recipe || 'غير مضافة';
     document.getElementById('recStorage').textContent = i.storage || 'غير مضافة';
-    document.getElementById('recAddBtn').onclick = () => {
-      const f = Math.max(1, Math.round(parseFloat(document.getElementById('calcFactor').value) || 1));
-      addToCart(i.id, f);
-      closeModal('recipeModal');
-    };
+    document.getElementById('recAddBtn').onclick = () => { addToCart(i.id, 1); closeModal('recipeModal'); };
     document.getElementById('recipeModal').classList.add('open');
-  }
-
-  function syncCalcFromPeople() {
-    if (!activeRecipeItem) return;
-    const b = activeRecipeItem.servings || 6;
-    const p = Math.max(1, parseFloat(document.getElementById('calcPeople').value) || b);
-    const f = Math.round((p / b) * 100) / 100;
-    document.getElementById('calcFactor').value = f;
-    updateScaledRecipe(f);
-  }
-
-  function syncCalcFromFactor() {
-    if (!activeRecipeItem) return;
-    const b = activeRecipeItem.servings || 6;
-    const f = Math.max(0.1, parseFloat(document.getElementById('calcFactor').value) || 1);
-    document.getElementById('calcPeople').value = Math.max(1, Math.round(b * f));
-    updateScaledRecipe(f);
   }
 
   function updateScaledRecipe(f) {
@@ -696,7 +640,6 @@
     document.getElementById('recIngredients').textContent = scaleIngredients(activeRecipeItem.ingredients, f);
     const p = convertPrice(activeRecipeItem.price * f);
     document.getElementById('calcPrice').textContent = p.val;
-    document.querySelectorAll('#recipeModal .cur').forEach(e => { e.textContent = p.currency; });
   }
 
   function addToCart(id, qty = 1) {
@@ -705,15 +648,6 @@
     const ex = cart.find(c => c.id === id);
     if (ex) ex.qty += qty; else cart.push({ id: it.id, name: it.name, basePrice: it.price, qty });
     updateCartBar();
-  }
-
-  function changeQty(id, d) {
-    const idx = cart.findIndex(c => c.id === id);
-    if (idx === -1) return;
-    cart[idx].qty += d;
-    if (cart[idx].qty <= 0) cart.splice(idx, 1);
-    updateCartBar();
-    renderCartList();
   }
 
   function updateCartBar() {
@@ -729,112 +663,54 @@
   function renderCartList() {
     const box = document.getElementById('cartList');
     if (!cart.length) { box.innerHTML = '<p>السلة فارغة.</p>'; return; }
-    box.innerHTML = '';
-    cart.forEach(c => {
-      const p = convertPrice(c.basePrice);
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0;';
-      row.innerHTML = `<div><strong>${escAttr(c.name)}</strong>${appConfig.showPrices ? `<br><small>${p.val} ${escAttr(p.currency)}</small>` : ''}</div><div class="q-box"></div>`;
-      const qBox = row.querySelector('.q-box');
-      const minus = document.createElement('button'); minus.className = 'btn-outline'; minus.textContent = '-'; minus.onclick = () => changeQty(c.id, -1);
-      const span = document.createElement('span'); span.style.margin = '0 8px'; span.textContent = c.qty;
-      const plus = document.createElement('button'); plus.className = 'btn-outline'; plus.textContent = '+'; plus.onclick = () => changeQty(c.id, 1);
-      qBox.append(minus, span, plus);
-      box.appendChild(row);
-    });
+    box.innerHTML = cart.map(c => `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:8px 0;"><strong>${escAttr(c.name)}</strong><span>× ${c.qty}</span></div>`).join('');
   }
 
   function buildOrderPayload() {
     const name = document.getElementById('custName').value.trim();
     const phone = document.getElementById('custPhone').value.trim();
-    if (!cart.length) { alert('السلة فارغة'); return null; }
-    if (!name || !phone) { alert('الاسم والجوال مطلوبان'); return null; }
+    if (!cart.length || !name || !phone) { alert('أكمل السلة والاسم والجوال'); return null; }
     const cfg = (appConfig.countries && appConfig.countries[selectedCountry]) || { currency: 'ر.س', rate: 1 };
     const items = cart.map(c => ({ name: c.name, qty: c.qty, unitPrice: convertPrice(c.basePrice).val }));
     const total = items.reduce((s, x) => s + x.qty * x.unitPrice, 0);
-    return {
-      country: selectedCountry,
-      currency: cfg.currency,
-      customerName: name,
-      phone,
-      address: document.getElementById('custAddr').value.trim(),
-      notes: document.getElementById('custNotes').value.trim(),
-      items,
-      total
-    };
-  }
-
-  async function sendOrderWhatsApp() {
-    const order = buildOrderPayload();
-    if (!order) return;
-    const btn = document.getElementById('sendWaBtn');
-    btn.disabled = true;
-    try {
-      const res = await ArabKitchenAPI.saveOrder(order);
-      const lines = order.items.map(it => `- ${it.name} × ${it.qty}` + (appConfig.showPrices ? ` = ${it.qty * it.unitPrice} ${order.currency}` : '')).join('\n');
-      const msg =
-        `طلب جديد - المطبخ العربي\nرقم الطلب: ${res.orderId}\nالدولة: ${order.country}\nالعميل: ${order.customerName}\nالجوال: ${order.phone}\n` +
-        (order.address ? `العنوان: ${order.address}\n` : '') +
-        `\nالأصناف:\n${lines}` +
-        (appConfig.showPrices ? `\nالإجمالي: ${order.total} ${order.currency}` : '') +
-        (order.notes ? `\nملاحظات: ${order.notes}` : '');
-      const cleanWa = String(whatsappNumber || DEFAULT_WHATSAPP_NUMBER).replace(/\D/g, '');
-      window.open(`https://wa.me/${cleanWa}?text=${encodeURIComponent(msg)}`, '_blank');
-      cart = []; updateCartBar(); closeModal('cartModal');
-    } catch (err) {
-      alert('تعذر حفظ الطلب: ' + (err && err.message ? err.message : ''));
-    } finally {
-      btn.disabled = false;
-    }
+    return { country: selectedCountry, currency: cfg.currency, customerName: name, phone, address: document.getElementById('custAddr').value.trim(), notes: document.getElementById('custNotes').value.trim(), items, total };
   }
 
   async function submitOrder() {
     const order = buildOrderPayload();
     if (!order) return;
-    const btn = document.getElementById('submitOrderBtn');
-    btn.disabled = true;
-    try {
-      const res = await ArabKitchenAPI.saveOrder(order);
-      alert('تم تسجيل الطلب: ' + res.orderId);
-      cart = []; updateCartBar(); closeModal('cartModal');
-    } catch (err) {
-      alert('تعذر حفظ الطلب: ' + (err && err.message ? err.message : ''));
-    } finally {
-      btn.disabled = false;
-    }
+    const res = await ArabKitchenAPI.saveOrder(licenseKey, order);
+    if (res && res.ok) { alert('تم تسجيل الطلب: ' + res.orderId); cart = []; updateCartBar(); closeModal('cartModal'); }
+    else alert((res && res.message) || 'تعذر حفظ الطلب');
   }
 
-  async function openOrdersModal() {
-    document.getElementById('ordersModal').classList.add('open');
-    const box = document.getElementById('ordersList');
-    box.innerHTML = 'جاري تحميل الطلبات...';
-    try {
-      const orders = await ArabKitchenAPI.getOrders(adminPass);
-      const statuses = ['جديد', 'قيد التجهيز', 'تم الشحن', 'مكتمل', 'ملغي'];
-      box.innerHTML = '';
-      if (!orders || !orders.length) { box.innerHTML = '<p>لا توجد طلبات.</p>'; return; }
-      orders.forEach(o => {
-        const card = document.createElement('div');
-        card.className = 'order-card';
-        const sel = document.createElement('select');
-        statuses.forEach(st => {
-          const opt = document.createElement('option');
-          opt.value = st; opt.textContent = st;
-          if (st === o.status) opt.selected = true;
-          sel.appendChild(opt);
-        });
-        sel.onchange = () => ArabKitchenAPI.updateOrderStatus(adminPass, o.orderId, sel.value).catch(e => alert(e.message));
-        const top = document.createElement('div');
-        top.style.cssText = 'display:flex;justify-content:space-between;gap:8px;';
-        top.innerHTML = `<strong>${escAttr(o.orderId)}</strong>`;
-        top.appendChild(sel);
-        card.appendChild(top);
-        card.insertAdjacentHTML('beforeend', `<div class="meta">${escAttr(o.country)} • ${escAttr(o.customerName)} • ${escAttr(o.phone)}</div><div>${escAttr(o.details)}</div>`);
-        box.appendChild(card);
-      });
-    } catch (err) {
-      box.innerHTML = `<div class="error-box">${escAttr(err.message || 'تعذر جلب الطلبات')}</div>`;
-    }
+  async function sendOrderWhatsApp() {
+    const order = buildOrderPayload();
+    if (!order) return;
+    const res = await ArabKitchenAPI.saveOrder(licenseKey, order);
+    if (!res || !res.ok) return alert((res && res.message) || 'تعذر حفظ الطلب');
+    const lines = order.items.map(it => `- ${it.name} × ${it.qty}`).join('\n');
+    const msg = `طلب جديد - المطبخ العربي\nرقم الطلب: ${res.orderId}\nالدولة: ${order.country}\nالعميل: ${order.customerName}\nالجوال: ${order.phone}\n\nالأصناف:\n${lines}`;
+    window.open(`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
+    cart = []; updateCartBar(); closeModal('cartModal');
+  }
+
+  async function openLicensesModal() {
+    document.getElementById('licensesModal').classList.add('open');
+    const list = await ArabKitchenAPI.getLicenses(adminPass);
+    const box = document.getElementById('licensesList');
+    box.innerHTML = '';
+    (list || []).forEach(l => {
+      const row = document.createElement('div');
+      row.className = 'order-card';
+      row.innerHTML = `<strong>${escAttr(l.licenseKey)}</strong> — ${escAttr(l.clientName)} (${escAttr(l.status)})<div class="meta">${escAttr(l.plan)} • انتهاء: ${escAttr(l.expiryDate || 'غير محدد')}</div>`;
+      const approveBtn = document.createElement('button'); approveBtn.className = 'btn-primary'; approveBtn.textContent = 'اعتماد (Paid)';
+      approveBtn.onclick = async () => { await ArabKitchenAPI.setLicenseStatus(adminPass, l.licenseKey, 'Paid', document.getElementById('newLicExpiry').value || ''); openLicensesModal(); };
+      const suspendBtn = document.createElement('button'); suspendBtn.className = 'btn-outline'; suspendBtn.style.marginRight = '6px'; suspendBtn.textContent = 'تعليق';
+      suspendBtn.onclick = async () => { await ArabKitchenAPI.setLicenseStatus(adminPass, l.licenseKey, 'Suspended', ''); openLicensesModal(); };
+      row.append(approveBtn, suspendBtn);
+      box.appendChild(row);
+    });
   }
 
   function openItemModal(id) {
@@ -858,100 +734,74 @@
     document.getElementById('itemModal').classList.add('open');
   }
 
-  document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.onclick = () => closeModal(btn.getAttribute('data-close'));
-  });
+  document.querySelectorAll('[data-close]').forEach(btn => { btn.onclick = () => closeModal(btn.getAttribute('data-close')); });
   document.getElementById('treeModeCatBtn').onclick = () => setTreeDimension('CAT');
   document.getElementById('treeModeCountryBtn').onclick = () => setTreeDimension('COUNTRY');
   document.getElementById('treeResetBtn').onclick = () => { treeMode = 'ALL'; treeValue = ''; treeCountryFilter = ''; buildTree(); renderItems(); };
   document.getElementById('searchInput').oninput = renderItems;
   document.getElementById('statusFilter').onchange = renderItems;
-  document.getElementById('countrySelect').onchange = () => {
-    selectedCountry = document.getElementById('countrySelect').value;
-    applyPriceVisibility(); renderItems(); updateCartBar();
-    if (activeRecipeItem) updateScaledRecipe(parseFloat(document.getElementById('calcFactor').value) || 1);
-  };
-  document.getElementById('calcPeople').oninput = syncCalcFromPeople;
-  document.getElementById('calcFactor').oninput = syncCalcFromFactor;
+  document.getElementById('countrySelect').onchange = () => { selectedCountry = document.getElementById('countrySelect').value; applyPriceVisibility(); renderItems(); updateCartBar(); };
   document.getElementById('openCartBtn').onclick = () => { renderCartList(); document.getElementById('cartModal').classList.add('open'); };
-  document.getElementById('sendWaBtn').onclick = sendOrderWhatsApp;
   document.getElementById('submitOrderBtn').onclick = submitOrder;
-  document.getElementById('ordersBtn').onclick = openOrdersModal;
+  document.getElementById('sendWaBtn').onclick = sendOrderWhatsApp;
+  document.getElementById('licensesBtn').onclick = openLicensesModal;
   document.getElementById('addItemBtn').onclick = () => openItemModal('');
 
+  document.getElementById('activateLicenseBtn').onclick = async () => {
+    const k = document.getElementById('licenseInput').value.trim();
+    const chk = await ArabKitchenAPI.verifyLicense(k);
+    if (!chk || !chk.valid) return alert((chk && chk.message) || 'المفتاح غير مفعل بعد.');
+    licenseKey = k;
+    localStorage.setItem('arab_kitchen_license', licenseKey);
+    closeModal('paywallModal');
+    loadAll();
+  };
+
+  document.getElementById('submitLicenseReqBtn').onclick = async () => {
+    const clientName = document.getElementById('reqClientName').value.trim();
+    const phone = document.getElementById('reqClientPhone').value.trim();
+    const plan = document.getElementById('reqPlan').value;
+    const notes = document.getElementById('reqNotes').value.trim();
+    const res = await ArabKitchenAPI.requestLicense({ clientName, phone, plan, notes });
+    if (res && res.ok) {
+      licenseKey = res.licenseKey;
+      localStorage.setItem('arab_kitchen_license', licenseKey);
+      alert(`تم تسجيل طلبك بحالة (Pending).\nرقم المفتاح: ${res.licenseKey}\nسيتم التفعيل بعد موافقة المالك وتأكيد الدفع.`);
+    }
+  };
+
+  document.getElementById('createLicBtn').onclick = async () => {
+    await ArabKitchenAPI.createLicense(adminPass, {
+      clientName: document.getElementById('newLicClient').value.trim(),
+      phone: document.getElementById('newLicPhone').value.trim(),
+      expiryDate: document.getElementById('newLicExpiry').value,
+      status: 'Pending'
+    });
+    openLicensesModal();
+  };
+
   document.getElementById('shareAppBtn').onclick = async () => {
-    const shareData = {
-      title: 'المطبخ العربي',
-      text: 'تطبيق المطبخ العربي للأطباق والمونة والألبان وحاسبة المقادير',
-      url: APP_SHARE_URL
-    };
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(APP_SHARE_URL);
-        alert('تم نسخ رابط التطبيق: ' + APP_SHARE_URL);
-      } else {
-        prompt('انسخ رابط التطبيق:', APP_SHARE_URL);
-      }
-    } catch (_) {}
+    if (navigator.share) await navigator.share({ title: 'المطبخ العربي', url: APP_SHARE_URL }).catch(() => {});
+    else if (navigator.clipboard) { await navigator.clipboard.writeText(APP_SHARE_URL); alert('تم نسخ الرابط'); }
   };
 
-  document.getElementById('waConfigBtn').onclick = () => {
-    document.getElementById('waNumberInput').value = whatsappNumber;
-    document.getElementById('waModal').classList.add('open');
-  };
-
+  document.getElementById('waConfigBtn').onclick = () => { document.getElementById('waNumberInput').value = whatsappNumber; document.getElementById('waModal').classList.add('open'); };
   document.getElementById('saveWaBtn').onclick = async () => {
-    const cleaned = String(document.getElementById('waNumberInput').value || '').replace(/\D/g, '');
-    if (cleaned.length < 8) {
-      alert('أدخل رقماً دولياً صحيحاً (8 أرقام على الأقل).');
-      return;
-    }
-    const btn = document.getElementById('saveWaBtn');
-    btn.disabled = true;
-    try {
-      await ArabKitchenAPI.setWhatsappNumber(adminPass, cleaned);
-      whatsappNumber = cleaned;
-      appConfig.whatsappNumber = cleaned;
-      localStorage.setItem('arab_kitchen_wa', cleaned);
-      closeModal('waModal');
-      alert('تم حفظ رقم الواتساب ومزامنته: ' + cleaned);
-    } catch (err) {
-      alert('تعذر حفظ الرقم: ' + (err && err.message ? err.message : ''));
-    } finally {
-      btn.disabled = false;
-    }
-  };
-
-  document.getElementById('copyRecipeBtn').onclick = () => {
-    if (!activeRecipeItem) return;
-    const txt = `${activeRecipeItem.name} (${activeRecipeItem.country})\nالمقادير:\n${document.getElementById('recIngredients').textContent}\n\nطريقة التحضير:\n${document.getElementById('recSteps').textContent}\n\nالتخزين:\n${document.getElementById('recStorage').textContent}`;
-    navigator.clipboard?.writeText(txt);
-    alert('تم نسخ الوصفة.');
-  };
-
-  document.getElementById('printRecipeBtn').onclick = () => {
-    if (!activeRecipeItem) return;
-    document.getElementById('pTitle').textContent = activeRecipeItem.name;
-    document.getElementById('pMeta').textContent = `${activeRecipeItem.country} | ${activeRecipeItem.category}`;
-    document.getElementById('pIngredients').textContent = document.getElementById('recIngredients').textContent;
-    document.getElementById('pSteps').textContent = document.getElementById('recSteps').textContent;
-    document.getElementById('pStorage').textContent = document.getElementById('recStorage').textContent;
-    window.print();
+    const cleaned = document.getElementById('waNumberInput').value.replace(/\D/g, '');
+    await ArabKitchenAPI.setWhatsappNumber(adminPass, cleaned);
+    whatsappNumber = cleaned; localStorage.setItem('arab_kitchen_wa', cleaned);
+    closeModal('waModal'); alert('تم حفظ الرقم');
   };
 
   document.getElementById('togglePriceBtn').onclick = async () => {
     const r = await ArabKitchenAPI.setShowPrices(adminPass, !appConfig.showPrices);
-    appConfig.showPrices = r.showPrices;
-    applyPriceVisibility(); renderItems(); renderCartList();
+    appConfig.showPrices = r.showPrices; applyPriceVisibility(); renderItems();
   };
 
   document.getElementById('seedBtn').onclick = async () => {
-    if (!confirm('إعادة تعبئة الأصناف والإعدادات (264 صنفاً)؟')) return;
+    if (!confirm('إعادة تعبئة الأصناف؟')) return;
     const r = await ArabKitchenAPI.seedMenu(adminPass);
-    alert('تمت تعبئة ' + r.count + ' صنفاً.');
-    loadAll();
+    alert('تمت تعبئة ' + r.count + ' صنفاً.'); loadAll();
   };
 
   document.getElementById('saveItemBtn').onclick = async () => {
@@ -972,17 +822,24 @@
       recipe: document.getElementById('fRecipe').value.trim(),
       storage: document.getElementById('fStorage').value.trim()
     });
-    closeModal('itemModal');
-    loadAll();
+    closeModal('itemModal'); loadAll();
   };
+
+  document.getElementById('ordersBtn').onclick = async () => {
+    document.getElementById('ordersModal').classList.add('open');
+    const orders = await ArabKitchenAPI.getOrders(adminPass);
+    document.getElementById('ordersList').innerHTML = (orders || []).map(o => `<div class="order-card"><strong>${escAttr(o.orderId)}</strong> — ${escAttr(o.status)}<div class="meta">${escAttr(o.customerName)} • ${escAttr(o.phone)}</div><div>${escAttr(o.details)}</div></div>`).join('') || '<p>لا توجد طلبات.</p>';
+  };
+
+  document.getElementById('copyRecipeBtn').onclick = () => { if (activeRecipeItem) { navigator.clipboard?.writeText(activeRecipeItem.name); alert('تم النسخ'); } };
+  document.getElementById('printRecipeBtn').onclick = () => { if (!activeRecipeItem) return; document.getElementById('pTitle').textContent = activeRecipeItem.name; document.getElementById('pIngredients').textContent = document.getElementById('recIngredients').textContent; document.getElementById('pSteps').textContent = document.getElementById('recSteps').textContent; document.getElementById('pStorage').textContent = document.getElementById('recStorage').textContent; window.print(); };
 
   document.getElementById('adminBtn').onclick = async () => {
     if (isAdmin) {
       isAdmin = false; adminPass = '';
       document.getElementById('adminBtn').textContent = '🔒 إدارة';
       ADMIN_ONLY_BUTTONS.forEach(id => { document.getElementById(id).style.display = 'none'; });
-      loadAll();
-      return;
+      loadAll(); return;
     }
     const p = prompt('كلمة مرور الإدارة:');
     if (!p) return;
