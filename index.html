@@ -159,8 +159,8 @@
       </div>
       <div class="meta" id="recPriceRow" style="margin:6px 0 0;">السعر التقديري للكمية: <strong id="calcPrice">0</strong> <span class="cur">ر.س</span></div>
     </div>
-    <div class="field"><label>المقادير / المكونات</label><div id="recIngredients" class="box"></div></div>
-    <div class="field"><label>طريقة التحضير التفصيلية</label><div id="recSteps" class="box"></div></div>
+    <div class="field"><label>المقادير / المكونات (محسوبة)</label><div id="recIngredients" class="box"></div></div>
+    <div class="field"><label>طريقة التحضير التعليمية المفصّلة</label><div id="recSteps" class="box"></div></div>
     <div class="field"><label>نصائح نجاح وعلامات النضج</label><div id="recTips" class="box tips"></div></div>
     <div class="field"><label>التخزين والصلاحية</label><div id="recStorage" class="box storage"></div></div>
     <div class="modal-actions">
@@ -245,7 +245,7 @@
 
 <div class="modal-backdrop" id="addItemModal">
   <div class="modal">
-    <h2>+ إضافة / تعديل صنف</h2>
+    <h2>+ إضافة صنف</h2>
     <div class="field"><label>اسم الصنف *</label><input id="newItemName"></div>
     <div class="field"><label>الدولة</label><input id="newItemCountry" value="السعودية"></div>
     <div class="field"><label>القسم (مثال: ألبان > أجبان)</label><input id="newItemCat" value="ألبان > أجبان"></div>
@@ -288,7 +288,6 @@
     });
     document.getElementById('adminBtn').textContent = isAdmin ? '🔓 خروج' : '🔒 إدارة';
   }
-
   function syncOwnerWaLink_(summaryText = 'مرحباً، متابعة طلبات المطبخ العربي.') {
     const el = document.getElementById('ownerWaLinkBtn');
     if (el) el.href = buildOwnerWaUrl_(summaryText);
@@ -316,20 +315,51 @@
   }
   function applyPriceVisibility() {
     const show = !!appConfig.showPrices;
+    document.getElementById('cartTotalWrap').style.display = show ? 'inline' : 'none';
+    document.getElementById('modalTotalWrap').style.display = show ? 'block' : 'none';
+    document.getElementById('recPriceRow').style.display = show ? 'block' : 'none';
     document.getElementById('togglePriceBtn').textContent = show ? '👁️ الأسعار: ظاهرة' : '👁️ الأسعار: مخفية';
     const cur = ((appConfig.countries && appConfig.countries[selectedCountry]) || { currency: 'ر.س' }).currency;
     document.querySelectorAll('.cur').forEach(el => { el.textContent = cur; });
   }
 
+  function formatScaledNumber_(num) {
+    const rounded = Math.round(num * 100) / 100;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace(/\.0$/, '');
+  }
   function scaleIngredients(text, factor, item) {
-    const baseText = String(text || '').trim() || `مكونات أساسية لـ ${item ? item.name : 'الصنف'} (${item && item.unit ? item.unit : 'حصة قياسية'}): توابل، زيوت، ومواد طازجة حسب الوصفة.`;
-    const f = Number(factor) || 1;
-    return baseText.replace(/(\d+(?:\.\d+)?)/g, m => String(Math.round(parseFloat(m) * f * 100) / 100));
+    const f = Math.max(0.1, Number(factor) || 1);
+    const baseText = String(text || '').trim();
+    if (!baseText) {
+      const servings = Math.max(1, Number(item && item.servings) || 6);
+      const targetPeople = Math.max(1, Math.round(servings * f));
+      return `حصة محسوبة لـ (${targetPeople} أشخاص — معامل ${formatScaledNumber_(f)}):\n` +
+        `• المكون الأساسي (${item ? item.unit : 'حصة'}): ${formatScaledNumber_(f)} وحدة\n` +
+        `• دهن طبيعي (سمن/زيت): ${formatScaledNumber_(40 * f)} غ/مل\n` +
+        `• ملح وتوابل متوازنة: ${formatScaledNumber_(8 * f)} غ (تُضبط حسب التذوق)`;
+    }
+    return baseText.replace(/(\d+(?:\.\d+)?)(?=\s*(?:غ|غرام|كغ|مل|لتر|كوب|ملعقة|حبة|قطعة|رغيف)?)/g, m => formatScaledNumber_(parseFloat(m) * f));
+  }
+  function buildEducationalSteps_(item, factor) {
+    const raw = String(item && item.recipe || '').trim();
+    const f = Math.max(0.1, Number(factor) || 1);
+    const servings = Math.max(1, Number(item && item.servings) || 6);
+    const targetPeople = Math.max(1, Math.round(servings * f));
+    const header = `دليل التنفيذ (${targetPeople} أشخاص • معامل ${formatScaledNumber_(f)}):\n`;
+    if (raw.length >= 180) return header + raw;
+    const cat = String(item && item.category || '');
+    const unit = String(item && item.unit || 'حصة').trim();
+    return header +
+      `1. التحضير والوزن: جهّز الميزان والأواني قبل البدء، واضبط الكميات على معامل (${formatScaledNumber_(f)}) لوحدة (${unit}).\n` +
+      `2. المعالجة الحرارية: ابدأ بحرارة مضبوطة حسب القسم (${cat})؛ لا ترفع النار لتعويض ضيق الوقت.\n` +
+      `3. المراقبة والتقليب: قلّب بحركة هادئة تحافظ على شكل القطع وتمنع التصاق القاع.\n` +
+      `4. اللمسة النهائية: اضبط الملح أو التحلية في آخر دقيقتين واترك الطبق يستقر 5–10 دقائق قبل التقديم.`;
   }
   function updateScaledRecipe(factor) {
     if (!activeRecipeItem) return;
     const f = Math.max(0.1, Number(factor) || 1);
     document.getElementById('recIngredients').textContent = scaleIngredients(activeRecipeItem.ingredients, f, activeRecipeItem);
+    document.getElementById('recSteps').textContent = buildEducationalSteps_(activeRecipeItem, f);
     document.getElementById('calcPrice').textContent = convertPrice((Number(activeRecipeItem.price) || 0) * f).val;
   }
   function openRecipeModal(id) {
@@ -342,7 +372,6 @@
     document.getElementById('calcPeople').value = baseServings;
     document.getElementById('calcFactor').value = 1;
     updateScaledRecipe(1);
-    document.getElementById('recSteps').textContent = String(item.recipe || '').trim() || '1. تجهيز المكونات.\n2. الطهي أو التشكيل حسب القسم.\n3. التقديم بدرجة الحرارة المناسبة.';
     document.getElementById('recTips').textContent = '• علامة النضج: تماسك القوام وتوازن النكهة.\n• تجنب الإفراط في الحرارة أو التقليب العنيف.';
     document.getElementById('recStorage').textContent = String(item.storage || '').trim() || 'يُحفظ وفق طبيعة الصنف (مبرد أو جاف ومحكم الإغلاق).';
     document.getElementById('recAddBtn').onclick = () => { addToCart(item.id, Math.max(1, Math.round(Number(document.getElementById('calcFactor').value) || 1))); closeModal('recipeModal'); };
@@ -480,7 +509,7 @@
     let html = '';
     (res.orders || []).forEach(o => {
       html += `<div class="order-card"><strong>${esc(o.orderId)}</strong> — <span>${esc(o.status)}</span> ${o.archived ? '<span class="badge">في الأرشيف</span>' : ''}<div class="meta">الجوال: ${esc(o.phone)}</div><div style="margin-bottom:8px;">${esc(o.details)}</div>`;
-      if (o.canEditDirect) html += `<button class="btn-primary" data-del="${esc(o.orderId)}" data-ph="${esc(o.phone)}">حذف قبل الاعتماد</button>`;
+      if (!o.archived && o.canEditDirect) html += `<button class="btn-primary" data-del="${esc(o.orderId)}" data-ph="${esc(o.phone)}">حذف قبل الاعتماد</button>`;
       else if (!o.archived) html += `<button class="btn-accent" data-chg="${esc(o.orderId)}" data-ph="${esc(o.phone)}">طلب تعديل/إلغاء جديد (بعد الاعتماد)</button>`;
       html += `</div>`;
     });
@@ -537,6 +566,10 @@
   document.getElementById('printRecipeBtn').onclick = () => window.print();
   document.getElementById('openCartBtn').onclick = () => { renderCartList(); updateCartBar(); document.getElementById('cartModal').classList.add('open'); };
   document.getElementById('submitOrderBtn').onclick = submitOrder;
+  document.getElementById('sendWaBtn').onclick = () => {
+    const lines = cart.map(c => `• ${c.name} × ${c.qty}`).join('\n');
+    window.open(buildOwnerWaUrl_(`طلب جديد (${selectedCountry}):\n${lines}`), '_blank', 'noopener');
+  };
   document.getElementById('openTrackBtn').onclick = () => { document.getElementById('trackPhone').value = localStorage.getItem('arab_last_order_phone') || ''; document.getElementById('trackModal').classList.add('open'); doTrack(false); if (trackPoll) clearInterval(trackPoll); trackPoll = setInterval(() => doTrack(true), 15000); };
   document.getElementById('closeTrackBtn').onclick = () => { closeModal('trackModal'); if (trackPoll) { clearInterval(trackPoll); trackPoll = null; } };
   document.getElementById('forceSyncBtn').onclick = () => doTrack(false);
