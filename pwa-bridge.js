@@ -1,12 +1,14 @@
 const STORAGE_API_KEY = 'arab_kitchen_api_url';
-const EMBEDDED_API_URL = 'https://script.google.com/macros/s/AKfycbxg5sqhy3s7sDqJZHN2ObQzVPt3EO6mN97nb_mKQ50MTqofGW-ZLYOr9VtX3z9rEpdqLA/exec';
+const EMBEDDED_API_URL =
+  'https://script.google.com/macros/s/AKfycbxg5sqhy3s7sDqJZHN2ObQzVPt3EO6mN97nb_mKQ50MTqofGW-ZLYOr9VtX3z9rEpdqLA/exec';
 
 function getApiBase_() {
   const winUrl = typeof window !== 'undefined' ? String(window.ARAB_KITCHEN_API_URL || '').trim() : '';
   const lsUrl = typeof localStorage !== 'undefined' ? String(localStorage.getItem(STORAGE_API_KEY) || '').trim() : '';
   const embUrl = String(EMBEDDED_API_URL || '').trim();
-  const isPlaceholder = !embUrl || embUrl.includes('YOUR_DEPLOYMENT_ID');
-  return (winUrl || lsUrl || (!isPlaceholder ? embUrl : '')).trim();
+  const candidate = (winUrl || lsUrl || embUrl).trim();
+  if (!candidate || candidate.includes('YOUR_DEPLOYMENT_ID')) return embUrl;
+  return candidate;
 }
 
 function jsonpRequest_(params) {
@@ -72,11 +74,9 @@ export const ArabKitchenAPI = {
   getApiUrl: () => getApiBase_(),
   setApiUrl: (url) => {
     const cleaned = String(url || '').trim();
+    if (!cleaned || cleaned.includes('YOUR_DEPLOYMENT_ID')) return getApiBase_();
     if (typeof window !== 'undefined') window.ARAB_KITCHEN_API_URL = cleaned;
-    if (typeof localStorage !== 'undefined') {
-      if (cleaned) localStorage.setItem(STORAGE_API_KEY, cleaned);
-      else localStorage.removeItem(STORAGE_API_KEY);
-    }
+    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_API_KEY, cleaned);
     return cleaned;
   },
   testConnection: async (overrideUrl) => {
