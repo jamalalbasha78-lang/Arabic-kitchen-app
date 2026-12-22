@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcOdxqr53vlQk0_zJfQdbffo4NRGXfPEQloycBZmFeJ23spc6nnO5BNGR-YUPZdUyRZQ/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyGUdwMMb1pzQkFKnLSLGnQdvL_UzALBa_OeGO7Pksozb34SS5ou3ZmoJOUvqmkSZRhtw/exec';
 
 function jsonpRequest(params) {
   return new Promise((resolve, reject) => {
