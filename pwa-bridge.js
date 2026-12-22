@@ -1,4 +1,4 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxHju1x7O24QGN5fPqlVAVltQSkTgL5VHJPbmI-LBcv1X7aRavGmnQmF5A9S4UZjwMyLw/exec';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/REPLACE_WITH_DEPLOYMENT_ID/exec';
 
 function jsonpRequest(params) {
   return new Promise((resolve, reject) => {
@@ -47,6 +47,7 @@ export const ArabKitchenAPI = {
   saveOrder: order => apiPost('saveOrder', { order }),
   verifyAdmin: pass => apiGet('verifyAdmin', { pass }),
   setShowPrices: (pass, showPrices) => apiPost('setShowPrices', { pass, showPrices: !!showPrices }),
+  setWhatsappNumber: (pass, whatsappNumber) => apiPost('setWhatsappNumber', { pass, whatsappNumber }),
   addOrUpdateItem: (pass, item) => apiPost('addOrUpdateItem', { pass, item }),
   seedMenu: pass => apiPost('seedMenu', { pass }),
   getOrders: pass => apiGet('getOrders', { pass }),
