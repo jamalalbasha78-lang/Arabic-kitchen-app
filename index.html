@@ -85,7 +85,7 @@
     <button class="btn-light" id="waConfigBtn" style="display:none">📲 واتساب</button>
     <button class="btn-light" id="togglePriceBtn" style="display:none">👁️ الأسعار: مخفية</button>
     <button class="btn-light" id="ordersBtn" style="display:none">📦 الطلبات</button>
-    <button class="btn-light" id="seedMegaBtn" style="display:none">➕ إلحاق v8/v9</button>
+    <button class="btn-light" id="seedMegaBtn" style="display:none">➕ إلحاق v8/v9/v10</button>
     <button class="btn-light" id="addItemBtn" style="display:none">+ صنف</button>
     <button class="btn-light" id="adminBtn" style="display:none">🔒 إدارة</button>
   </div>
@@ -461,10 +461,16 @@
       }
 
       const itemsRes = await ArabKitchenAPI.getItems(licenseKey, isAdmin && isOwnerClient, adminPass);
-      if (itemsRes && itemsRes.ok === false && !(isOwnerClient || isAdmin)) {
-        lockClientSession(itemsRes.message || 'الترخيص غير صالح.');
-        await checkMyApprovalStatus();
-        return;
+      if (itemsRes && itemsRes.ok === false) {
+        const errMsg = (itemsRes && (itemsRes.error || itemsRes.message)) || 'تعذر جلب الأصناف من الخادم.';
+        if (!(isOwnerClient || isAdmin)) {
+          lockClientSession(errMsg);
+          await checkMyApprovalStatus();
+          return;
+        } else {
+          document.getElementById('itemsGrid').innerHTML = `<div class="error-box">${escAttr(errMsg)}</div>`;
+          return;
+        }
       }
       allItems = Array.isArray(itemsRes) ? itemsRes : (itemsRes && itemsRes.items) || [];
       buildTree(); renderItems(); updateCartBar();
@@ -769,7 +775,7 @@
   document.getElementById('waConfigBtn').onclick = () => { if (!isOwnerClient || !isAdmin) return; document.getElementById('waNumberInput').value = whatsappNumber; document.getElementById('waModal').classList.add('open'); };
   document.getElementById('saveWaBtn').onclick = async () => { if (!isOwnerClient || !isAdmin) return; const cleaned = document.getElementById('waNumberInput').value.replace(/\D/g, ''); await ArabKitchenAPI.setWhatsappNumber(adminPass, cleaned); whatsappNumber = cleaned; localStorage.setItem('arab_kitchen_wa', cleaned); closeModal('waModal'); alert('تم حفظ الرقم'); };
   document.getElementById('togglePriceBtn').onclick = async () => { if (!isOwnerClient || !isAdmin) return; const r = await ArabKitchenAPI.setShowPrices(adminPass, !appConfig.showPrices); appConfig.showPrices = r.showPrices; applyPriceVisibility(); renderItems(); };
-  document.getElementById('seedMegaBtn').onclick = async () => { if (!isOwnerClient || !isAdmin) return; if (!confirm('إلحاق دفعات v8/v9 فوق الأصناف الحالية دون مسح؟')) return; const r = await ArabKitchenAPI.seedMega(adminPass); alert('تمت إضافة ' + (r.added || 0) + ' صنفاً. الإجمالي: ' + (r.total || allItems.length)); loadAll(); };
+  document.getElementById('seedMegaBtn').onclick = async () => { if (!isOwnerClient || !isAdmin) return; if (!confirm('إلحاق دفعات v8/v9/v10 فوق الأصناف الحالية دون مسح؟')) return; const r = await ArabKitchenAPI.seedMega(adminPass); alert('تمت إضافة ' + (r.added || 0) + ' صنفاً. الإجمالي: ' + (r.total || allItems.length)); loadAll(); };
   document.getElementById('saveItemBtn').onclick = async () => {
     if (!isOwnerClient || !isAdmin) return;
     await ArabKitchenAPI.addOrUpdateItem(adminPass, { id: document.getElementById('editId').value, country: document.getElementById('fCountry').value, category: document.getElementById('fCat').value, name: document.getElementById('fName').value.trim(), unit: document.getElementById('fUnit').value.trim(), servings: document.getElementById('fServings').value, price: document.getElementById('fPrice').value, cost: document.getElementById('fCost').value, status: document.getElementById('fStatus').value, stock: document.getElementById('fStock').value, imageUrl: document.getElementById('fImage').value.trim(), notes: document.getElementById('fNotes').value.trim(), ingredients: document.getElementById('fIngredients').value.trim(), recipe: document.getElementById('fRecipe').value.trim(), storage: document.getElementById('fStorage').value.trim() });
