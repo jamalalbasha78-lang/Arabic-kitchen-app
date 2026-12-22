@@ -32,7 +32,8 @@
     .input-ctl { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 0.9rem; }
     .stats-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.82rem; }
     .stat-chip { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; }
-    .error-box { background: #fff3f0; border: 1px solid #e5b2a6; color: #8c2d19; padding: 12px; border-radius: 10px; font-size: 0.9rem; }
+    .error-box { background: #fff3f0; border: 1px solid #e5b2a6; color: #8c2d19; padding: 12px; border-radius: 10px; font-size: 0.88rem; line-height: 1.7; }
+    .diag-meta { margin-top: 8px; padding: 8px 10px; background: rgba(255,255,255,0.75); border-radius: 8px; font-size: 0.8rem; direction: ltr; text-align: left; word-break: break-all; color: #3a231d; }
     .ok-box { background: #eef6ec; border: 1px solid #b7d7b0; color: #245628; padding: 12px; border-radius: 10px; font-size: 0.88rem; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
@@ -285,6 +286,31 @@
   const closeModal = id => document.getElementById(id).classList.remove('open');
   const buildOwnerWaUrl_ = text => `https://wa.me/${String(whatsappNumber || appConfig.whatsappNumber || DEFAULT_WA).replace(/\D/g, '') || DEFAULT_WA}?text=${encodeURIComponent(text)}`;
 
+  function getActiveApiUrl_() {
+    return (typeof ArabKitchenAPI.getApiUrl === 'function' ? ArabKitchenAPI.getApiUrl() : '') ||
+      apiUrl || window.ARAB_KITCHEN_API_URL || localStorage.getItem('arab_kitchen_api_url') || 'غير مضبوط';
+  }
+
+  function renderApiDiagnosticError_(err, actionName = 'config') {
+    const rawMsg = err && err.message ? String(err.message) : 'خطأ غير معروف';
+    const activeUrl = getActiveApiUrl_();
+    let cause = 'تحقق من صلاحية النشر (Anyone) ومن توفر الشبكة.';
+    if (rawMsg.includes('JSONP')) {
+      cause = 'فشل fetch ثم فشل تحميل JSONP (قد يكون بسبب حجب إضافات/متصفح، أو إعادة توجيه، أو عدم نشر نسخة جديدة في Apps Script).';
+    } else if (rawMsg.includes('غير مضبوط')) {
+      cause = 'رابط Web App غير مضبوط أو فارغ.';
+    }
+    return `<div class="error-box">
+      <strong>تعذر تحميل البيانات (${esc(actionName)})</strong>
+      <div>السبب المرجح: ${esc(cause)}</div>
+      <div class="diag-meta">URL: ${esc(activeUrl)}\nACTION: ${esc(actionName)}\nERROR: ${esc(rawMsg)}\nONLINE: ${navigator.onLine ? 'true' : 'false'}</div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn-primary" id="retryLoadBtn">🔄 إعادة المحاولة</button>
+        ${isAdmin ? '<button class="btn-outline" id="openApiFromErrBtn">🔌 ضبط الرابط</button>' : ''}
+      </div>
+    </div>`;
+  }
+
   function applyAdminUi_() {
     ADMIN_ONLY.forEach(id => {
       const el = document.getElementById(id);
@@ -370,8 +396,16 @@
     document.getElementById('recipeModal').classList.add('open');
   }
 
+  function bindErrorActions_() {
+    const retryBtn = document.getElementById('retryLoadBtn');
+    if (retryBtn) retryBtn.onclick = () => loadAll();
+    const apiBtn = document.getElementById('openApiFromErrBtn');
+    if (apiBtn) apiBtn.onclick = () => document.getElementById('apiConfigBtn').click();
+  }
+
   async function loadAll() {
     document.getElementById('itemsGrid').innerHTML = 'جاري التحميل...';
+    let currentAction = 'config';
     try {
       const cfg = await ArabKitchenAPI.getConfig(licenseKey);
       if (cfg && cfg.countries) {
@@ -379,11 +413,16 @@
         if (cfg.whatsappNumber) { whatsappNumber = String(cfg.whatsappNumber).replace(/\D/g, '') || DEFAULT_WA; localStorage.setItem('arab_kitchen_wa', whatsappNumber); }
       }
       fillCountries(); applyPriceVisibility(); syncOwnerWaLink_(); applyAdminUi_();
+      currentAction = 'items';
       const itemsRes = await ArabKitchenAPI.getItems(licenseKey, isAdmin && isOwnerClient, adminPass);
       allItems = Array.isArray(itemsRes) ? itemsRes : [];
       buildTree(); renderItems(); updateCartBar();
       if (isAdmin) await refreshOwnerChangeBadge_();
-    } catch (e) { document.getElementById('itemsGrid').innerHTML = `<div class="error-box">${esc(e.message)}</div>`; }
+    } catch (e) {
+      document.getElementById('treeContainer').textContent = 'تعذر بناء الشجرة.';
+      document.getElementById('itemsGrid').innerHTML = renderApiDiagnosticError_(e, currentAction);
+      bindErrorActions_();
+    }
   }
 
   function fillCountries() {
@@ -585,9 +624,9 @@
   document.getElementById('waConfigBtn').onclick = () => { document.getElementById('waNumberInput').value = whatsappNumber; document.getElementById('waModal').classList.add('open'); };
   document.getElementById('saveWaBtn').onclick = async () => { const cleaned = document.getElementById('waNumberInput').value.replace(/\D/g, ''); await ArabKitchenAPI.setWhatsappNumber(adminPass, cleaned); whatsappNumber = cleaned; localStorage.setItem('arab_kitchen_wa', cleaned); syncOwnerWaLink_(); closeModal('waModal'); alert('تم حفظ الرقم'); };
   document.getElementById('apiConfigBtn').onclick = () => {
-    document.getElementById('apiUrlInput').value = apiUrl || (window.ARAB_KITCHEN_API_URL || localStorage.getItem('arab_kitchen_api_url') || '');
+    document.getElementById('apiUrlInput').value = getActiveApiUrl_();
     document.getElementById('apiStatusBox').className = 'box';
-    document.getElementById('apiStatusBox').textContent = apiUrl ? `الرابط الحالي: ${apiUrl}` : 'لم يتم ضبط رابط API بعد.';
+    document.getElementById('apiStatusBox').textContent = `الرابط الحالي: ${getActiveApiUrl_()}`;
     document.getElementById('apiModal').classList.add('open');
   };
   document.getElementById('testApiBtn').onclick = () => testApiConnection_(document.getElementById('apiUrlInput').value);
