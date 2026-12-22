@@ -312,6 +312,10 @@
   let licensePollTimer = null, isSubmittingLicenseReq = false;
 
   document.getElementById('adminBtn').style.display = isOwnerClient ? 'inline-block' : 'none';
+  if (isOwnerClient) {
+    closeModal('paywallModal');
+    stopLicenseApprovalWatcher();
+  }
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
@@ -326,12 +330,21 @@
     ['licensesModal', 'ordersModal', 'itemModal', 'waModal'].forEach(closeModal);
   }
   function lockClientSession(msg) {
+    if (isOwnerClient || isAdmin) {
+      closeModal('paywallModal');
+      stopLicenseApprovalWatcher();
+      return;
+    }
     allItems = []; cart = []; updateCartBar();
     document.getElementById('treeContainer').innerHTML = 'النسخة مقفلة.';
     document.getElementById('itemsGrid').innerHTML = '<div class="error-box">تم إيقاف الجلسة لأن الترخيص معلّق أو محذوف.</div>';
-    if (!isAdmin) openPaywall(msg || 'الترخيص غير مفعل أو تم حذفه.');
+    openPaywall(msg || 'الترخيص غير مفعل أو تم حذفه.');
   }
   function openPaywall(msg) {
+    if (isOwnerClient || isAdmin) {
+      closeModal('paywallModal');
+      return;
+    }
     if (msg) document.getElementById('paywallMsg').textContent = msg;
     const pendingPhone = localStorage.getItem('arab_kitchen_pending_phone') || '';
     const pendingKey = localStorage.getItem('arab_kitchen_pending_key') || '';
@@ -369,6 +382,7 @@
   }
 
   function startLicenseApprovalWatcher(phone) {
+    if (isOwnerClient || isAdmin) return;
     stopLicenseApprovalWatcher();
     const cleanPhone = String(phone || '').trim();
     if (!cleanPhone) return;
@@ -383,7 +397,7 @@
   }
 
   async function checkMyApprovalStatus() {
-    if (isAdmin && isOwnerClient) return;
+    if (isOwnerClient || isAdmin) return;
     const pendingPhone = localStorage.getItem('arab_kitchen_pending_phone') || '';
     if (!pendingPhone || licenseKey) return;
     try {
@@ -415,7 +429,10 @@
   }
 
   async function enforceLicenseLive() {
-    if (isAdmin && isOwnerClient) return true;
+    if (isOwnerClient || isAdmin) {
+      closeModal('paywallModal');
+      return true;
+    }
     if (!licenseKey) { lockClientSession('مطلوب مفتاح تفعيل خاص بالعميل.'); return false; }
     const chk = await ArabKitchenAPI.verifyLicense(licenseKey);
     if (!chk || !chk.valid) {
@@ -438,13 +455,13 @@
       fillCountries(); fillAdminDropdowns(); applyPriceVisibility();
 
       const okLic = await enforceLicenseLive();
-      if (!okLic && !(isAdmin && isOwnerClient)) {
+      if (!okLic && !(isOwnerClient || isAdmin)) {
         await checkMyApprovalStatus();
         return;
       }
 
       const itemsRes = await ArabKitchenAPI.getItems(licenseKey, isAdmin && isOwnerClient, adminPass);
-      if (itemsRes && itemsRes.ok === false && !(isAdmin && isOwnerClient)) {
+      if (itemsRes && itemsRes.ok === false && !(isOwnerClient || isAdmin)) {
         lockClientSession(itemsRes.message || 'الترخيص غير صالح.');
         await checkMyApprovalStatus();
         return;
@@ -457,13 +474,13 @@
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && !(isAdmin && isOwnerClient)) {
+    if (!document.hidden && !(isOwnerClient || isAdmin)) {
       if (licenseKey) enforceLicenseLive();
       else checkMyApprovalStatus();
     }
   });
   setInterval(() => {
-    if (!(isAdmin && isOwnerClient)) {
+    if (!(isOwnerClient || isAdmin)) {
       if (licenseKey) enforceLicenseLive().catch(() => {});
       else checkMyApprovalStatus();
     }
