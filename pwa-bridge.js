@@ -1,5 +1,5 @@
 const STORAGE_API_KEY = 'arab_kitchen_api_url';
-const EMBEDDED_API_URL = 'https://script.google.com/macros/s/AKfycbxyrsWvh3gdmoBxnZZ1NmpuGk5U5BXXMicbvIUTqWyPpawExhXsySc4JuD7Omn6VHIYqA/exec';
+const EMBEDDED_API_URL = 'https://script.google.com/macros/s/AKfycbxg5sqhy3s7sDqJZHN2ObQzVPt3EO6mN97nb_mKQ50MTqofGW-ZLYOr9VtX3z9rEpdqLA/exec';
 
 function getApiBase_() {
   const winUrl = typeof window !== 'undefined' ? String(window.ARAB_KITCHEN_API_URL || '').trim() : '';
