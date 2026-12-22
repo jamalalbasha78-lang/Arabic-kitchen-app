@@ -463,14 +463,19 @@
       const itemsRes = await ArabKitchenAPI.getItems(licenseKey, isAdmin && isOwnerClient, adminPass);
       if (itemsRes && itemsRes.ok === false) {
         const errMsg = (itemsRes && (itemsRes.error || itemsRes.message)) || 'تعذر جلب الأصناف من الخادم.';
+        if (isOwnerClient && !isAdmin) {
+          document.getElementById('treeContainer').innerHTML = 'بانتظار تسجيل دخول الإدارة.';
+          document.getElementById('itemsGrid').innerHTML =
+            '<div class="error-box">وضع المالك مفعّل. اضغط <strong>🔒 إدارة</strong> وأدخل كلمة المرور لعرض الأصناف والتراخيص.</div>';
+          return;
+        }
         if (!(isOwnerClient || isAdmin)) {
           lockClientSession(errMsg);
           await checkMyApprovalStatus();
           return;
-        } else {
-          document.getElementById('itemsGrid').innerHTML = `<div class="error-box">${escAttr(errMsg)}</div>`;
-          return;
         }
+        document.getElementById('itemsGrid').innerHTML = `<div class="error-box">${escAttr(errMsg)}</div>`;
+        return;
       }
       allItems = Array.isArray(itemsRes) ? itemsRes : (itemsRes && itemsRes.items) || [];
       buildTree(); renderItems(); updateCartBar();
